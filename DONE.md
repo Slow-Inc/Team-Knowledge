@@ -10,7 +10,7 @@
 ## OpenCode reviewer ทำงานจริงครั้งแรก + CI patches (2026-12-10, PR #5, issue #2)
 
 **หลักฐาน:** `opencode-agent[bot]` โพสต์ review ที่ `86e81cc13e6178a008ef3ce46238ec6782c3f6fd`
-(head SHA ของ PR #5) เมื่อ `2026-12-10T00:44:37Z` สถานะ `COMMENTED` ปิดท้าย
+(head SHA ของ PR #5 ในขณะที่ review) เมื่อ `2026-12-10T00:44:37Z` สถานะ `COMMENTED` ปิดท้าย
 `Verdict: 1 blocker, 18 major` · job `review` สำเร็จ — run `48441582113` ·
 ตรวจด้วย `gh api repos/Slow-Inc/Team-Knowledge/pulls/5/reviews` แล้ว
 
@@ -29,6 +29,14 @@ reference และไม่มี `T4-Gates:` trailer · เปลี่ยน�
 **ตรวจ:** review รอบนี้จับ 1 blocker + 18 major (ส่วนใหญ่คือ PR body อ้าง diff เป็น `*.md` อย่างเดียว
 ทั้งที่แตะ workflow, คำอ้าง byte-identical ที่เก่าไปแล้ว, และ Area ของ ADR สองค่า) — แก้ทั้งหมดใน
 PR #5 แล้ว; รอบ review ถัดไปคือหลักฐานว่า loop ปิด
+
+**รอบสอง:** review ที่ `b20381d` (head หลังแก้ finding) ปิดท้าย `Verdict: 0 blocker, 7 major` — run `48442710493` attempt 2
+(attempt 1 จบด้วย `OpenCode stalled (no progress for 4 min)` และโพสต์ notice แทน review; re-run ผ่าน)
+· finding รอบสองเป็น state record ที่เก่าไปหลัง review แรกโพสต์จริง ซึ่งแก้ใน commit ถัดมา
+
+**ทำไมไม่แก้ association ให้เป็น MEMBER:** `author_association` ของ event ยังรายงาน `CONTRIBUTOR` แม้ org membership
+เป็น admin (debug run `48441288056`); ไม่มี setting ที่บังคับให้เป็น `OWNER`/`MEMBER` ได้จากฝั่ง repo
+จึงต้องคง local patch ไว้จน upstream รับ
 
 **Next:** หลัง merge ตรวจว่า Dependabot PR ได้ `guards` เขียว · upstream patch ไป `xeno-skills`
 
