@@ -18,7 +18,7 @@ record พวกนี้พูดถึง **repository นี้**: ตัว 
 
 | # | Title | Area | Status |
 |---|-------|------|--------|
-| [0001](0001-required-checks-mechanism.md) | บังคับ required checks บน `main` ด้วย classic branch protection เสริม ruleset | Infra / Process | `Accepted (2026-12-10) — implemented` |
+| [0001](0001-required-checks-mechanism.md) | บังคับ required checks บน `main` ด้วย classic branch protection เสริม ruleset | Infra | `Accepted (2026-12-10) — implemented` |
 
 <!-- Format example only — NOT a recorded decision, do not treat as history.
      แถวมีหน้าตาแบบนี้:

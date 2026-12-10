@@ -1,7 +1,7 @@
 # ADR 0001 — บังคับ required checks บน `main` ด้วย classic branch protection เสริม ruleset
 
 - **Status:** Accepted (2026-12-10) — implemented
-- **Area:** Infra / Process
+- **Area:** Infra
 - **Related:** issue #1 · PR #3 · `.github/workflows/t4-verify.yml` · ruleset id `29153481`
 
 ## Context (บริบท)

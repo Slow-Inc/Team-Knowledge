@@ -7,6 +7,31 @@
 
 ---
 
+## OpenCode reviewer ทำงานจริงครั้งแรก + CI patches (2026-12-10, PR #5, issue #2)
+
+**หลักฐาน:** `opencode-agent[bot]` โพสต์ review ที่ `86e81cc13e6178a008ef3ce46238ec6782c3f6fd`
+(head SHA ของ PR #5) เมื่อ `2026-12-10T00:44:37Z` สถานะ `COMMENTED` ปิดท้าย
+`Verdict: 1 blocker, 18 major` · job `review` สำเร็จ — run `48441582113` ·
+ตรวจด้วย `gh api repos/Slow-Inc/Team-Knowledge/pulls/5/reviews` แล้ว
+
+**ทำไมต้องมี local patch:** event `pull_request` ของ repo นี้รายงาน
+`author_association: CONTRIBUTOR` ให้ owner (measure ด้วย debug job ชั่วคราว — run `48441288056`,
+`cond2=false`) ทั้งที่ org membership เป็น admin · upstream workflow จึง skip job `review` ทุก PR
+→ patch `.github/workflows/opencode-review.yml` ให้รับ `CONTRIBUTOR` เพิ่ม โดยยังบังคับ
+same-repo PR และ non-draft/non-bot · นี่เป็นไฟล์เดียวใน bundle ที่ต่างจาก `xeno-skills`;
+`setup-opencode.sh --force` จะทับ จึงต้อง upstream เปลี่ยนนี้ (แถวใน ledger Track 2)
+
+**Dependabot:** `guards` เคยแดงบน Dependabot PR เพราะ PR ที่ bot สร้างฝั่ง server ไม่มี issue
+reference และไม่มี `T4-Gates:` trailer · เปลี่ยนเป็น job รันเสมอและมี step exemption ที่เช็ค
+`github.event.pull_request.user.login == 'dependabot[bot]'` เพื่อให้ required check รายงาน
+**success จริง** ไม่ใช่ job ที่ถูก skip ซึ่งผลต่อ branch protection ต้องเดา
+
+**ตรวจ:** review รอบนี้จับ 1 blocker + 18 major (ส่วนใหญ่คือ PR body อ้าง diff เป็น `*.md` อย่างเดียว
+ทั้งที่แตะ workflow, คำอ้าง byte-identical ที่เก่าไปแล้ว, และ Area ของ ADR สองค่า) — แก้ทั้งหมดใน
+PR #5 แล้ว; รอบ review ถัดไปคือหลักฐานว่า loop ปิด
+
+**Next:** หลัง merge ตรวจว่า Dependabot PR ได้ `guards` เขียว · upstream patch ไป `xeno-skills`
+
 ## T4 operating layer ขึ้น `main` แล้ว — hooks, guards, CI, memory และ OpenCode bundle (2026-12-10, `t4-project-bootstrap` + `xeno-skills@feat/440-bootstrap-opencode`, PR #3, issue #1)
 
 **Goal:** ให้ repository นี้มี operating layer ของทีม T4 ครบตามระดับ Seed — กฎที่ session ใหม่
