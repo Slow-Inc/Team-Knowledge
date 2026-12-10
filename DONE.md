@@ -85,8 +85,8 @@ PR #5 แล้ว; รอบ review ถัดไปคือหลักฐา�
   (ค่าเป็น credential ID `sk_…` ไม่ใช่ secret และไม่ถูกเขียนลง repo)
 - หลักฐาน: `gh variable list --repo Slow-Inc/Team-Knowledge` แสดงทั้งสองตัวพร้อม timestamp
 
-**ยังไม่พิสูจน์:** GitHub App ครอบ repo นี้หรือไม่ และยังไม่มี review จาก `opencode-agent[bot]`
-ที่ head SHA ใด ๆ · `requireOpenCodeReview` ยังเป็น `false` — ห้ามพลิกก่อนมีหลักฐาน
+**สถานะ ณ ตอนเขียน entry นี้:** ยังไม่มี review; ต่อมา entry ถัดไปขึ้นไปบันทึกว่า review โพสต์แล้วสองรอบ
+(`86e81cc` = 1 blocker/18 major, `b20381d` = 0 blocker/7 major) · `requireOpenCodeReview` ยังเป็น `false`
 
 **Next:** เปิด PR ถัดไปแล้วรอ review; ถ้า `opencode-review` ยัง start ไม่ได้ ให้ owner ผ่าน sudo
 แล้วเลือก repo นี้ใน *Only select repositories* ตาม `docs/agents/opencode-setup.md`
