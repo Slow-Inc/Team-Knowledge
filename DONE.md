@@ -120,7 +120,7 @@ bootstrap (#1) ไม่ใช่การเปลี่ยนแปลงแ�
 
 - `docs/OPEN-WORK-LEDGER.md` — index เดียวของงานที่เปิดอยู่: PR bootstrap นี้, code CI check ที่ยัง
   defer ไว้, ขั้นตอนภายนอกของ OpenCode ที่ต้องใช้ browser ของ owner, ruleset ของ `main`, lazy
-  governance docs, และ product implementation ตาม `MASTER_PLAN_V1.0.md` §15
+  governance docs, และ product implementation ตาม `docs/MASTER_PLAN_V1.0.md` §15
 - `DONE.md` — ship log นี้ (entry ใหม่สุดอยู่บนสุด, archive ตาม period เมื่อมันโต)
 - `Obsidian-Team-Knowledge/Home.md` — index Map-of-Content ของ vault พร้อมรูปแบบ note ที่ทุก
   memory note ทำตาม
@@ -132,8 +132,8 @@ bootstrap (#1) ไม่ใช่การเปลี่ยนแปลงแ�
   จนกว่า review ที่ head SHA จะพิสูจน์ setup ได้
 - `Obsidian-Team-Knowledge/reference-opencode-setup.md` — ขั้นตอน App/Console ที่ owner เท่านั้น
   ทำได้, ทำไมต้องมี service account สองตัว, และ repository variable สองตัว
-- `Obsidian-Team-Knowledge/reference-plan-map.md` — section ไหนของ `PoC.md` และ
-  `MASTER_PLAN_V1.0.md` ตอบอะไร, และงานหนึ่งติด gate ไหน
+- `Obsidian-Team-Knowledge/reference-plan-map.md` — section ไหนของ `docs/PoC.md` และ
+  `docs/MASTER_PLAN_V1.0.md` ตอบอะไร, และงานหนึ่งติด gate ไหน
 - `Obsidian-Team-Knowledge/project-superpowers-model-invocable.md` — superpowers ติดตั้งใน
   harness ท้องถิ่น และ skill ของ Matt Pocock สามตัวเรียกได้โดย model ที่นี่; สถานะนั้นไม่ติดไปกับ
   repository

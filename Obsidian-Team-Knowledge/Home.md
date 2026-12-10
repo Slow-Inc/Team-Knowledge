@@ -16,7 +16,7 @@
 ## reference — pointer ไปยังแหล่งภายนอก
 
 - [[reference-opencode-setup]] — ขั้นตอน App/Console ที่ owner เท่านั้นทำได้, service account สองตัวที่ต้องใช้, และ repository variable สองตัว
-- [[reference-plan-map]] — section ไหนของ `PoC.md` / `MASTER_PLAN_V1.0.md` ตอบอะไร
+- [[reference-plan-map]] — section ไหนของ `docs/PoC.md` / `docs/MASTER_PLAN_V1.0.md` ตอบอะไร
 
 ## user — developer เป็นใคร
 

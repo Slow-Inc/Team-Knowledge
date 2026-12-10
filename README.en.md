@@ -8,8 +8,8 @@ Shared knowledge and decision memory for a software team: an agentic assistant t
 
 | Path | What it is |
 |---|---|
-| `PoC.md` | Problem statement, scope, high-level architecture and the demo flow — the source document |
-| `MASTER_PLAN_V1.0.md` | Implementation plan: scope, stack, contracts, roadmap, release gates |
+| `docs/PoC.md` | Problem statement, scope, high-level architecture and the demo flow — the source document |
+| `docs/MASTER_PLAN_V1.0.md` | Implementation plan: scope, stack, contracts, roadmap, release gates |
 | `docs/agents/` | How work happens here — issue tracker, triage labels, workflow, domain glossary |
 | `docs/OPEN-WORK-LEDGER.md` | What is open right now and where each piece of work stands |
 | `docs/adr/` | Decision records and their convention |

@@ -10,7 +10,7 @@ Agentic Team Knowledge Assistant — คลังความรู้และ�
 
 **สถานะ: planning baseline — ยังไม่มีโค้ดแอปพลิเคชัน** `apps/` และ `packages/` ยังไม่ถูกสร้าง
 
-แหล่งความจริง 2 ชั้น: `PoC.md` คือขอบเขตต้นฉบับ · `MASTER_PLAN_V1.0.md` คือแผน implement (§15 โครงสร้าง repo, §16 ลำดับงาน)
+แหล่งความจริง 2 ชั้น: `docs/PoC.md` คือขอบเขตต้นฉบับ · `docs/MASTER_PLAN_V1.0.md` คือแผน implement (§15 โครงสร้าง repo, §16 ลำดับงาน)
 
 ## Session-start read protocol
 
@@ -60,11 +60,11 @@ invoke แล้ว **re-route ทุก phase boundary**: เขียนโค
 .github/                  # CI (t4-verify) + dependabot + OpenCode bundle
 docs/
 ├── OPEN-WORK-LEDGER.md   # งานที่ยังเปิดอยู่
+├── PoC.md                # ขอบเขตต้นฉบับ
+├── MASTER_PLAN_V1.0.md   # แผน implement
 ├── agents/               # issue tracker / triage labels / workflow / domain glossary
 └── adr/                  # บันทึกการตัดสินใจ
 Obsidian-Team-Knowledge/  # memory vault (Home.md + notes)
-PoC.md                    # ขอบเขตต้นฉบับ
-MASTER_PLAN_V1.0.md       # แผน implement
 CLAUDE.md                 # ไฟล์นี้
 DONE.md                   # ship log
 ```
