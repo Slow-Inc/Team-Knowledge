@@ -1,0 +1,44 @@
+# T4 Dependabot — version updates, grouped so the queue stays readable.
+#
+# This file configures version updates only. Dependabot ALERTS and SECURITY
+# updates are repo settings; they are not implied by this file and were enabled
+# separately on 2026-12-10 (secret scanning, push protection and Dependabot
+# security updates are on; `validity_checks` and `non_provider_patterns` are not
+# available for this repository, per `gh api repos/... --jq .security_and_analysis`).
+#
+# Ungrouped Dependabot opens one PR per bump: 40 dev-dependencies produce a wall
+# of PRs, the team learns to rubber-stamp them, and the one that breaks the build
+# gets merged with the rest. Same failure as a perpetually-red gate.
+version: 2
+
+updates:
+  - package-ecosystem: npm            # covers the bun lockfile
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: [dependencies]
+
+  # Actions pin drift is a real supply-chain path: a compromised action runs with
+  # your workflow's token.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: chore
+    labels: [dependencies]
+
+# A Dependabot PR still has to pass every required check — that is the whole
+# safety model for merging one. Never exempt bot PRs from the ruleset.

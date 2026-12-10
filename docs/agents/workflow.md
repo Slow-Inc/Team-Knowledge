@@ -1,0 +1,333 @@
+<!-- lang:en -->
+# Agent Workflow
+
+How agents plan and implement in this repo, and which skills to invoke automatically.
+
+## Development workflow
+
+When planning or implementing a feature, follow this order:
+
+1. **`/grill-me`** — stress-test the concept first (interview-style).
+2. **`/grill-with-docs`** — challenge the plan against existing ADRs in `docs/adr/`.
+3. **Survey the change sites** — enumerate every place the change touches, before the plan exists (see the skill). Check adjacent issues for an inventory someone already built.
+4. **`/to-prd`** — create a PRD from the grilled plan (one PRD per epic), carrying the survey as its change inventory.
+5. **`/to-issues`** — break the PRD into GitHub issues on `Slow-Inc/Team-Knowledge` with triage labels (one issue per deliverable).
+6. **`/tdd`** — implement test-first, then make the tests pass.
+
+Hard ordering: **PRD → issues → PR**. Never open a PR without a referenced issue. `check-issue-ref` enforces it in CI (`t4-verify.yml` → `guards`) and in the local pre-push hook. In CI the checkout is detached, so the guard falls back to a `#<n>` in a commit message or the PR body — put the reference there, not only in the branch name.
+
+`/grill-me` and `/grill-with-docs` are developer-invocation-only upstream, and an agent may not see them in its skill list at all. **Absence from that list is not evidence that a skill is missing**, and a filtered-out skill is indistinguishable from an uninstalled one. When a step names a skill you cannot call, ask the developer to run it and use the result — do not reproduce its workflow by other means. `/to-prd` and `/to-issues` are normally in the same developer-only group; on this machine they were made model-invocable, which is a local harness setting and travels with neither the repo nor another agent.
+
+## Auto-triggered skills
+
+| Trigger | Skill | Condition |
+|---|---|---|
+| Bug / error / stack trace | `/debug-mantra` | Start a debug session every time |
+| After fixing a bug | `/post-mortem` | Record root cause + fix + validation |
+| After writing or changing code | `/simplify` | Before committing — check over-engineering |
+| Editing UI / frontend | `/impeccable` | Every time a component or CSS is touched |
+| Before merge / ship | `/code-review` + `/scrutinize` | Correctness + outsider perspective. When `requireOpenCodeReview` is on, the OpenCode review takes their place — see [Review gates](#review-gates--opencode-merge-gate) |
+| Touching a security boundary | `/security-review` | Every time code crosses auth/secret/token |
+| After implementation | `/verify` | Confirm the feature works in the app |
+
+## Verification mandate
+
+The repo is docs-only today, so **`verify` contains no code check**: `bun run verify` installs dependencies from the lockfile and then runs the markdown lint (`bun run docs:lint`), and nothing else. The install step is not optional: `t4-gate` runs `verify` in a freshly created worktree that has no `node_modules`. Passing it says the Markdown parses; it says nothing about behaviour, and no behaviour exists yet to check.
+
+**The required status checks on `main` are `docs` (markdown lint) and `guards` (`check-issue-ref`, `check-gate-ledger`).** `t4-verify.yml` runs both on every pull request; the ruleset that requires them is created once this PR's checks have run green once, because GitHub cannot require a check it has never seen. When the first code lands, add `lint` / `typecheck` / `test` / `build` as separate jobs, require them in the ruleset, and set `verify` in `.claude/t4.json` to a fast local command that matches them. Do not add a job that runs a script the repo does not have — a permanently red check teaches everyone to ignore red. `check-tree-budget` runs only in the local pre-push hook: a CI checkout is always clean, so there it could never fail.
+
+So for a docs change, the honest report is: `bun run docs:lint` → the counts it printed. Not "verified", not "tested", not "works".
+
+State every judgment gate, whether or not it applied. The trailer goes on the commit:
+
+```text
+T4-Gates: simplify=ran code-review=ran scrutinize=not-run security-review=n-a verify=ran
+```
+
+`not-run` is a legal value (the legal set is `ran`, `not-run`, `n-a`); silence is not. `.githooks/check-gate-ledger` rejects a pushed commit whose `T4-Gates:` trailer omits one of the five keys (opt-in per clone: `git config core.hooksPath .githooks`), and the `guards` job runs the same check on pull requests. A passing ledger is a floor — it proves nothing was silent, never that the skips were justified.
+
+## OpenCode (read-only reviewer)
+
+OpenCode is a second-model **reviewer and assistant** for this repo (issue #1). It **never changes code**: no job holds `contents: write`, and nothing commits, pushes, opens a PR or edits a file. Claude is the developer. The review cannot post anything yet — the OpenCode GitHub App, the two Console service accounts and the two repo variables are the owner's steps in `docs/agents/opencode-setup.md`, and until they exist the `opencode-*` workflows fail at start — and once it can post it is **advisory** until [the merge gate](#review-gates--opencode-merge-gate) is switched on.
+
+The layer is installed by the bootstrap PR: workflows under `.github/workflows/`, the shared action `.github/actions/opencode-run/action.yml`, the posting and token scripts under `.github/opencode/`, and the reviewer skills under `.github/opencode/skills/`. The design comes from `Slow-Inc/OrionFX` (PRs #144, #148, #163) by way of xeno-skills.
+
+Each job runs the shared OpenCode action:
+
+1. **Install** the pinned CLI before any key exists in the job.
+2. **Install the reviewer skills** from `.github/opencode/skills/<name>.md` into `.opencode/skills/<name>/SKILL.md` (`install-skills.sh`). They are not stored as `SKILL.md` because the `npx skills` installer scans the whole tree and would ship them to every consumer of the repo. The copy next to the action is used, so on PR events the skills come from the **base** revision. Before installing, it deletes everything a PR could use to reach the reviewer through OpenCode's own loading: all of `.opencode/`, `.claude/skills`, `.agents/skills`, and `opencode.json`/`opencode.jsonc`.
+3. **Sign in and run in one step.** The job's GitHub OIDC token is exchanged for a short-lived OpenCode key (no repo secret); the key lives only in that step's process env. The CLI runs with a deny-by-default tool policy: `read`, `glob`, `grep`, `list` in the checkout plus the `skill` tool. No bash, edit, web, or reads outside the checkout, and no GitHub token.
+4. **Post** as the OpenCode GitHub App (`opencode-agent[bot]`). A trusted step mints an App installation token from a second OIDC exchange; the job's own `GITHUB_TOKEN` is read-only except `pull-requests: write` on the review job, used only for the "OpenCode unavailable" notice.
+
+**Trusted tooling runs from the base revision.** The repo is public, so on PR events every script that holds a token runs from a fresh `_trusted/` checkout of the PR's base. The one exception is the bootstrap PR that introduces the tooling, while `main` has none yet.
+
+| Workflow | Trigger | Can | Cannot |
+|---|---|---|---|
+| `opencode-review.yml` | `pull_request` from same-repo branches, collaborator authors, non-draft, non-bot | Run the review skills and submit ONE review (`event: COMMENT`, `commit_id` = head SHA) with inline comments on diff lines (at most 15) | Approve, request changes, push, merge |
+| `opencode-ask.yml` | An issue or PR comment that starts with `/oc` or `/opencode` followed by a space, written by OWNER / MEMBER / COLLABORATOR | Read the repo and reply once | Change code |
+| `opencode-audit.yml` | `schedule` (weekly) and `workflow_dispatch` | Review the last week of `main` and check the ledger against the code; open ONE bilingual issue labelled `needs-triage` plus `ci`, or comment on the open one | Close or edit issues |
+| `opencode-triage.yml` | `issues: opened` by a trusted author | Read `docs/agents/triage-labels.md`, add one Component label and one triage role when the issue has none (never `wontfix`), and ask for a missing EN or TH part of the body | Close issues, edit the body |
+| `opencode-dispatch.yml` | `workflow_dispatch` with a `prompt` | Answer into the job summary or as an issue comment | Change code |
+
+**Which skills run is computed, not chosen by the model.** `post.py` reads `conditionalSkills` from `.github/opencode/config.json`: `code-review`, `scrutinize` and `simplify` run on every review, `t4-gates` runs last, `security-review` runs when a changed path matches the security pattern (`.env`, `.github/`, `.claude/`, `.opencode/`, `.githooks/`), `test-quality` runs on code changes, and `architecture-audit` runs in the weekly audit only. The prompt names the skills to run and the ones to skip with their reason. `karpathy-guidelines` is applied by the prompt and by `simplify`.
+
+The summary ends with **`Verdict: <n> blocker, <n> major`**, computed by `post.py` — it counts every `[blocker]`/`[major]` tag in the summary and inline bodies, overcounting rather than undercounting. A review missing a section for a skill that ran, or the `Skipped:` line, is not posted. The merge gate parses that line: do not change the format without changing `.claude/hooks/t4-opencode-gate`.
+
+### When OpenCode is unavailable
+
+Infrastructure failures — model 429, sign-in or App-token failure, stall, hard cap, malformed review, empty answer — do **not** turn the `review` check red. A final step posts `OpenCode unavailable: <cause>` as an issue comment (never a review) and exits 0. The check is red only for config or security causes: a missing client-id variable, a missing `id-token` permission, a tool-policy breach, an App token not scoped to exactly this repo, or GitHub refusing the notice itself. Record the gate as `not-run` with that cause.
+
+### Run budgets
+
+| Workflow | Idle budget (min) | Hard cap (min) | Job `timeout-minutes` |
+|---|---|---|---|
+| `opencode-review.yml` | 4 | 20 | 30 |
+| `opencode-ask.yml` | 4 | 9 | 14 |
+| `opencode-audit.yml` | 4 | 15 | 20 |
+| `opencode-dispatch.yml` | 4 | 12 | 17 |
+| `opencode-triage.yml` | 4 | 7 | 12 |
+
+The idle budget is the margin over one silent model turn. Free models are refused from CI (`429 FreeUsageLimitError`). PRs from forks get no review. Workflows on `issue_comment`, `issues`, `schedule` and `workflow_dispatch` run from `main`, so they only work after this PR merges.
+
+## Review gates — OpenCode merge gate
+
+This is the before-merge review policy. It supersedes any wording that calls the OpenCode review advisory only. **The gate is OFF in this PR**: `"requireOpenCodeReview": false` in `.claude/t4.json`, and it stays off until the first bot review has posted. Until then no review can post at all, so `/code-review` plus `/scrutinize` remain the agent's own work; once a review does post it is evidence, not a gate.
+
+**The hook is the real gate.** `t4-opencode-gate` runs on Bash, PowerShell and Monitor commands and on GitHub MCP merge tools. It is on when `"requireOpenCodeReview": true` is set in the working-tree `.claude/t4.json` **or** in the default branch's copy, which it reads with `gh api`. When the default branch has it on, that copy's settings win (bot login, `riskPaths`, round cap), so an uncommitted edit or an old worktree cannot switch it off. The config is read from the repo the merge **targets** (`--repo`, `-R`, a PR URL), not only the one the project directory resolves to. An HTTP 404 for that config means the gate is off there; every other read error denies.
+
+### Who reviews
+
+| Case | Review | What the gate checks |
+|---|---|---|
+| Every PR | OpenCode: the `review` check, posted by `opencodeBotLogin` (`opencode-agent[bot]`) | The latest review at the head SHA ends with `Verdict: 0 blocker, 0 major`, and every thread the bot opened on the PR, in any round, is resolved and either answered by you or outdated |
+| A changed file (or a rename's old path) matches `riskPaths` | OpenCode **plus** one independent subagent review | A PR comment whose first line is `<!-- t4:independent-review head=<sha> -->`, followed by the findings and how each was handled |
+| OpenCode is down — model 429, App-token failure, timeout, or the `review` check finished without a review for an infra reason | Fallback self-review with subagents: `code-review`, `scrutinize`, `simplify`, plus `security-review` when relevant | A PR comment whose first line is `<!-- t4:opencode-fallback head=<sha> reason="<cause>" -->`, **and** the independent-review comment, both at the head SHA. A **completed** `review` check at the head is also required, so the fallback cannot be used while OpenCode is still running |
+
+With the gate on, the OpenCode review **is** the `code-review` + `scrutinize` gate, and outside these cases the agent does not spawn subagents to review its own work. TDD, `verify`, and the in-session `simplify` / `security-review` triggers stay the agent's own work. With the gate off — today — the table at the top of this file applies unchanged.
+
+### The only merge command that passes
+
+```bash
+gh pr merge <number|PR URL> --squash --match-head-commit <head sha>
+```
+
+Run it as **the only command in the tool call**, with plain `gh` (no path, no call operator): another statement in the same call could change which `gh` runs (`export PATH=…`, `hash -p`, an alias, `cd`). A trailing `# comment` is allowed. The gate refuses, fail-closed, any other text that looks like a merge: `pr merge`, `/pulls/<n>/merge`, `mergePullRequest` and `enablePullRequestAutoMerge`, counted in the raw text with quotes and escapes stripped and in the lexed words. That covers wrappers and prefixes (`bash -c`, `eval`, `xargs`, `{ …; }`, `if …; then`, `time`, `env`, `command`, `VAR=x`), other routes (`gh -R x pr merge`, `gh api … merge`, two merges in one command), and shell expansion in the merge arguments (`$`, a backtick, `{ }`, `* ? [ ]`, `( )`, a PowerShell splat, a line continuation). It also refuses a missing PR or a branch selector, a missing or stale `--match-head-commit`, `--auto` in any spelling, `--admin`, and unknown flags. Put a subject with parentheses in quotes.
+
+**A non-merge command that merely mentions a merge is refused too** (`rg 'pr merge' docs/`): telling a mention from a disguised merge needs the full shell grammar, so the gate fails closed on purpose. Put such text in a file (`--body-file`, `-F`) or a heredoc.
+
+### The review → fix loop
+
+1. **Push.** OpenCode reviews the new head. Wait for it: `gh pr checks <n> --watch`.
+2. **Read the latest review at the current head:** `gh api repos/Slow-Inc/Team-Knowledge/pulls/<n>/reviews`, author `opencode-agent[bot]`, `commit_id` = head SHA. Read its summary, its last line `Verdict: <n> blocker, <n> major`, and its inline threads. A finding can live only in the summary, because inline comments are capped at 15.
+3. **Handle every finding.** Fix it if it is valid; otherwise reply on its thread with the reason. Then **resolve the thread**. A resolved thread passes only with your reply, or when it is outdated because the fix changed its line. Thread ids come from `pullRequest.reviewThreads { id isResolved }` in GraphQL; resolve with `gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<id>"}){thread{isResolved}}}'`.
+4. **If you pushed a fix, go back to step 1.** The new head needs its own review with `Verdict: 0 blocker, 0 major`. Threads from older rounds still count.
+5. **Merge only when the gate passes**, with the command above. On a risk-path PR, re-post the independent-review comment after each push, naming the new head.
+6. **Round cap.** `opencodeMaxRounds` (default 5) caps the loop, counted as OpenCode reviews on distinct commits. Above the cap a failing gate says **stop and ask the owner**: do not push another round; report the open findings and wait.
+7. **Repeat rule.** If the same finding comes back a third time, stop and ask the owner, even below the cap. The hook does not detect repeats; this is the agent's own procedure.
+
+### Markers
+
+Post each marker as the **first line** of its own comment, from your own account (`gh pr comment <n> --body-file <file>`). The gate ignores a marker in a code fence, a blockquote or a later line, and accepts it only when the author is not a bot and is `OWNER`, `MEMBER` or `COLLABORATOR`, the SHA is the full 40-character head, the fallback `reason` is a real cause (not empty, not `...`), and the independent-review comment has text below the marker. The block message prints markers with placeholders only, so pasting it satisfies nothing.
+
+```text
+<!-- t4:independent-review head=<40-char head sha> -->
+Independent review (subagent: code-review + scrutinize) of <sha>:
+1. <finding> — fixed in <commit>
+2. <finding> — not fixed: <reason>
+```
+
+```text
+<!-- t4:opencode-fallback head=<40-char head sha> reason="model 429 FreeUsageLimitError on run <id>" -->
+```
+
+### Switching it on
+
+`.claude/t4.json` carries `requireOpenCodeReview`, `opencodeBotLogin`, `opencodeMaxRounds` and `riskPaths` (globs: `**` spans directories, `*` stays within one). Ship the gate with the switch off, merge, then set it to `true` in a follow-up PR once the first review has posted — the `opencodeNote` in that file says the same, and the bootstrap's OpenCode step sets it in a new repo.
+
+### `T4-Gates` trailer
+
+With the gate on, `code-review=ran` and `scrutinize=ran` mean OpenCode reviewed the work, or the fallback subagent review ran. The trailer is written when you commit, usually before OpenCode has run, so `not-run` is the honest value then. The merge gate enforces the review; the trailer does not.
+
+### Limits
+
+- **It binds Claude only.** A human merging on the web is not seen by the hook. Server-side required checks are the backstop: today they are `docs` and `guards`.
+- **How it blocks.** A PreToolUse `deny` JSON on stdout with exit 0, like `t4-gate`, never an exit code: on Windows `run-hook.cmd` runs `exit /b %ERRORLEVEL%` inside a `( … )` block, which expands to 0 at parse time. Allow = exit 0 with empty stdout.
+- **Fail closed:** a `gh` or API error, GraphQL `errors`, a checker crash, output that is not one deny object, an unexpected exit or signal, perl missing while the switch is on locally, the 100 s `gh` budget, and a hook timeout (`timeout: 150`, `onFailure: "block"`).
+- **"Trusted" is identity-based.** The agent posts as the OWNER account too, so a trusted reply does not prove a human wrote it.
+- **A text hook cannot see indirect forms:** `$(…)`, a variable holding the command, encoded commands, a script written in one call and run in another. The ruleset is the backstop.
+- `run-hook.cmd` exits 0 when bash is missing (fail-open), one more reason the gate relies on the deny JSON.
+- More than 100 review threads on a PR is blocked: the gate does not page them.
+- Dependabot PRs get no OpenCode review (bot authors are skipped): use the fallback.
+
+## Docs language
+
+`docs/agents/*` and the other governed docs carry both languages in one file: an `<!-- lang:en -->` block, then a full `<!-- lang:th -->` mirror at the same depth — not a summary. Identifiers, labels, commands and paths stay English inside the Thai text. Issue, PRD and PR bodies follow the tracker rule in `docs/agents/issue-tracker.md`.
+<!-- lang:end -->
+
+<!-- lang:th -->
+<!-- markdownlint-disable MD025 -->
+
+# Workflow ของ Agent
+
+วิธีที่ agent วางแผนและลงมือทำใน repo นี้ และ skill ไหนที่ต้องเรียกเองอัตโนมัติ
+
+## Development workflow
+
+เมื่อวางแผนหรือ implement feature ให้ทำตามลำดับนี้:
+
+1. **`/grill-me`** — ทดสอบแนวคิดก่อน (แบบ interview)
+2. **`/grill-with-docs`** — ท้าทายแผนกับ ADR ที่มีอยู่ใน `docs/adr/`
+3. **Survey change sites** — ระบุทุกจุดที่การเปลี่ยนแปลงแตะถึง ก่อนที่แผนจะถูกเขียน (ดูใน skill) และเช็ก issue ข้างเคียงว่ามีคนทำ inventory ไว้แล้วหรือยัง
+4. **`/to-prd`** — สร้าง PRD จากแผนที่ grill แล้ว (หนึ่ง PRD ต่อหนึ่ง epic) พร้อมพา survey ไปเป็น change inventory
+5. **`/to-issues`** — แตก PRD เป็น GitHub issues บน `Slow-Inc/Team-Knowledge` พร้อม triage label (หนึ่ง issue ต่อหนึ่ง deliverable)
+6. **`/tdd`** — implement แบบ test-first แล้วทำให้ test ผ่าน
+
+ลำดับบังคับ: **PRD → issues → PR** ห้ามเปิด PR ที่ไม่อ้างอิง issue · `check-issue-ref` บังคับเรื่องนี้ใน CI (`t4-verify.yml` → job `guards`) และใน pre-push hook ที่รันบนเครื่อง · ใน CI checkout อยู่ในสถานะ detached guard จึงถอยไปอ่าน `#<n>` จาก commit message หรือ PR body — ใส่ reference ไว้ที่นั่น ไม่ใช่แค่ในชื่อ branch
+
+`/grill-me` และ `/grill-with-docs` เปิดให้คนเรียกเท่านั้น (upstream) และ agent อาจมองไม่เห็นมันในรายการ skill ของตัวเองเลย **การที่ไม่มีอยู่ในรายการไม่ใช่หลักฐานว่า skill หายไป** และ skill ที่ถูกกรองออกก็แยกไม่ออกจาก skill ที่ไม่ได้ติดตั้ง เมื่อ step ไหนระบุชื่อ skill ที่คุณเรียกไม่ได้ ให้ขอให้ developer รันแล้วใช้ผลลัพธ์ — ห้ามลอก workflow ของมันมาทำเองด้วยวิธีอื่น `/to-prd` กับ `/to-issues` ปกติอยู่ในกลุ่มที่คนเรียกเท่านั้นเหมือนกัน บนเครื่องนี้มันถูกเปิดให้ model เรียกได้ ซึ่งเป็นการตั้งค่าของ harness ในเครื่อง ไม่ติดไปกับ repo และไม่ติดไปกับ agent ตัวอื่น
+
+## Auto-triggered skills
+
+| Trigger | Skill | เงื่อนไข |
+|---|---|---|
+| Bug / error / stack trace | `/debug-mantra` | เริ่ม debug session ทุกครั้ง |
+| หลังแก้ bug | `/post-mortem` | บันทึก root cause + fix + validation |
+| หลังเขียนหรือแก้โค้ด | `/simplify` | ก่อน commit — เช็ก over-engineering |
+| แก้ UI / frontend | `/impeccable` | ทุกครั้งที่แตะ component หรือ CSS |
+| ก่อน merge / ship | `/code-review` + `/scrutinize` | correctness + มุมมองคนนอก เมื่อเปิด `requireOpenCodeReview` review ของ OpenCode ทำหน้าที่แทนสองตัวนี้ — ดู [Review gates](#review-gates--opencode-merge-gate) |
+| แตะ security boundary | `/security-review` | ทุกครั้งที่โค้ดข้าม auth/secret/token |
+| หลัง implementation | `/verify` | ยืนยันว่า feature ทำงานจริงในแอป |
+
+## Verification mandate
+
+repo นี้มีแค่ docs ตอนนี้ **`verify` จึงไม่มีการตรวจโค้ด**: `bun run verify` ติดตั้ง dependency ตาม lockfile แล้วจึงรัน markdown lint (`bun run docs:lint`) อย่างเดียว ขั้นติดตั้งข้ามไม่ได้เพราะ `t4-gate` รัน `verify` ใน worktree ที่เพิ่งสร้างใหม่ซึ่งไม่มี `node_modules` ผ่านแล้วบอกได้แค่ว่า Markdown parse ได้ ไม่ได้บอกอะไรเรื่องพฤติกรรม และตอนนี้ยังไม่มีพฤติกรรมให้ตรวจ
+
+**required status check บน `main` วันนี้คือ `docs` (markdown lint) และ `guards` (`check-issue-ref`, `check-gate-ledger`)** `t4-verify.yml` รันทั้งสองตัวบนทุก pull request · ruleset ที่บังคับสอง check นี้ถูกสร้างหลัง check รันเขียวครั้งแรกใน PR นี้ เพราะ GitHub บังคับ check ที่มันยังไม่เคยเห็นไม่ได้ เมื่อโค้ดลงครั้งแรก ให้เพิ่ม `lint` / `typecheck` / `test` / `build` เป็น job แยก ตั้งเป็น required ใน ruleset และตั้ง `verify` ใน `.claude/t4.json` ให้เป็นคำสั่งเร็วที่ตรงกับ job พวกนั้น ห้ามเพิ่ม job ที่รัน script ที่ repo ยังไม่มี — check ที่แดงตลอดสอนให้ทุกคนชินกับสีแดง · `check-tree-budget` รันเฉพาะใน pre-push hook บนเครื่อง เพราะ CI checkout สะอาดเสมอ มันจึงแดงใน CI ไม่ได้
+
+ดังนั้นสำหรับการแก้ docs รายงานที่ซื่อตรงคือ: `bun run docs:lint` → ตัวเลขที่นับได้ ไม่ใช่ "verified", ไม่ใช่ "tested", ไม่ใช่ "works"
+
+ให้ระบุทุก judgment gate ไม่ว่าจะได้ใช้หรือไม่ได้ใช้ trailer นี้อยู่บน commit:
+
+```text
+T4-Gates: simplify=ran code-review=ran scrutinize=not-run security-review=n-a verify=ran
+```
+
+`not-run` เป็นค่าที่ใช้ได้ (ค่าที่ถูกต้องคือ `ran`, `not-run`, `n-a`) ความเงียบใช้ไม่ได้ · `.githooks/check-gate-ledger` ปฏิเสธ commit ที่ถูก push แล้ว trailer `T4-Gates:` ขาดหนึ่งในห้า key (เปิดใช้ต่อ clone: `git config core.hooksPath .githooks`) และ job `guards` รัน check เดียวกันบน pull request ledger ที่ผ่านเป็นแค่พื้นล่าง — มันยืนยันว่าไม่มีอะไรเงียบ ไม่เคยยืนยันว่าการข้ามเหตุผลดี
+
+## OpenCode (reviewer แบบอ่านอย่างเดียว)
+
+OpenCode เป็น **reviewer และผู้ช่วย** จาก model ตัวที่สองของ repo นี้ (issue #1) มัน **ไม่เปลี่ยนโค้ดเลย**: ไม่มี job ไหนถือ `contents: write` และไม่มีอะไร commit, push, เปิด PR หรือแก้ไฟล์ Claude คือ developer · review ยังโพสต์อะไรไม่ได้เลยตอนนี้ — OpenCode GitHub App, Console service account 2 ตัว และ repo variable 2 ตัว เป็นขั้นของ owner ใน `docs/agents/opencode-setup.md` และจนกว่าจะมีมัน workflow `opencode-*` จะ fail ตอนเริ่ม — เมื่อโพสต์ได้แล้วจึงเป็น **advisory** จนกว่าจะเปิด [merge gate](#review-gates--opencode-merge-gate)
+
+layer นี้ถูกติดตั้งใน PR bootstrap: workflow อยู่ใต้ `.github/workflows/`, action ที่ใช้ร่วมกันคือ `.github/actions/opencode-run/action.yml`, script สำหรับ post และ token อยู่ใต้ `.github/opencode/` และ reviewer skill อยู่ใต้ `.github/opencode/skills/` การออกแบบมาจาก `Slow-Inc/OrionFX` (PR #144, #148, #163) ผ่าน xeno-skills
+
+ทุก job รัน OpenCode action ตัวเดียวกัน:
+
+1. **ติดตั้ง** CLI ที่ pin เวอร์ชันไว้ก่อนที่ job จะมี key ใด ๆ
+2. **ติดตั้ง reviewer skill** จาก `.github/opencode/skills/<name>.md` ไปที่ `.opencode/skills/<name>/SKILL.md` (`install-skills.sh`) ที่ไม่เก็บเป็น `SKILL.md` ตั้งแต่แรกเพราะ installer ของ `npx skills` ไล่ทั้ง tree แล้วจะติดตั้งมันไปให้ทุกคนที่ใช้ repo สำเนาข้าง action คือตัวที่ถูกใช้ บน event ของ PR skill จึงมาจาก revision **base** ก่อนติดตั้ง script จะลบทุกอย่างที่ PR ใช้เข้าถึง reviewer ผ่านการโหลดของ OpenCode เองได้: ทั้ง `.opencode/`, `.claude/skills`, `.agents/skills` และ `opencode.json`/`opencode.jsonc`
+3. **Sign in และรันใน step เดียว** OIDC token ของ GitHub job ถูกแลกเป็น key ของ OpenCode อายุสั้น (ไม่มี repo secret) key อยู่แค่ใน process env ของ step นั้น CLI รันด้วย tool policy แบบปฏิเสธเป็นค่าเริ่มต้น: `read`, `glob`, `grep`, `list` ใน checkout บวก tool `skill` ไม่มี bash, edit, web หรือการอ่านนอก checkout และไม่มี GitHub token
+4. **โพสต์** ในชื่อ OpenCode GitHub App (`opencode-agent[bot]`) step ที่ไว้ใจได้ออก App installation token จากการแลก OIDC รอบที่สอง `GITHUB_TOKEN` ของ job เองเป็นแบบอ่านอย่างเดียว ยกเว้น `pull-requests: write` บน review job ซึ่งใช้แค่ประกาศ "OpenCode unavailable"
+
+**tooling ที่ไว้ใจได้รันจาก revision base** repo นี้เป็น public ดังนั้นบน event ของ PR ทุก script ที่ถือ token รันจาก `_trusted/` ที่ checkout base ของ PR ใหม่ทุกครั้ง ข้อยกเว้นเดียวคือ PR bootstrap ที่นำ tooling เข้ามา ตอนที่ `main` ยังไม่มี
+
+| Workflow | Trigger | ทำได้ | ทำไม่ได้ |
+|---|---|---|---|
+| `opencode-review.yml` | `pull_request` จาก branch ใน repo เดียวกัน ผู้เขียนเป็น collaborator ไม่ใช่ draft ไม่ใช่ bot | รัน review skill แล้วส่ง review หนึ่งครั้ง (`event: COMMENT`, `commit_id` = head SHA) พร้อม inline comment บนบรรทัดของ diff (ไม่เกิน 15) | approve, request changes, push, merge |
+| `opencode-ask.yml` | comment บน issue หรือ PR ที่ขึ้นต้นด้วย `/oc` หรือ `/opencode` ตามด้วยช่องว่าง โดย OWNER / MEMBER / COLLABORATOR | อ่าน repo แล้วตอบหนึ่งครั้ง | เปลี่ยนโค้ด |
+| `opencode-audit.yml` | `schedule` (รายสัปดาห์) และ `workflow_dispatch` | review งานหนึ่งสัปดาห์ล่าสุดของ `main` และตรวจ ledger เทียบกับโค้ด เปิด issue สองภาษาหนึ่งตัวที่ติด `needs-triage` บวก `ci` หรือ comment บนตัวที่เปิดอยู่ | ปิดหรือแก้ issue |
+| `opencode-triage.yml` | `issues: opened` โดยผู้เขียนที่ไว้ใจได้ | อ่าน `docs/agents/triage-labels.md` ใส่ Component label หนึ่งตัวและ triage role หนึ่งตัวเมื่อ issue ยังไม่มี (ไม่ใส่ `wontfix`) และขอส่วน EN หรือ TH ของ body ที่ขาด | ปิด issue, แก้ body |
+| `opencode-dispatch.yml` | `workflow_dispatch` พร้อม `prompt` | ตอบลง job summary หรือเป็น comment บน issue | เปลี่ยนโค้ด |
+
+**skill ที่จะรันถูกคำนวณไว้ ไม่ใช่ model เลือกเอง** `post.py` อ่าน `conditionalSkills` จาก `.github/opencode/config.json`: `code-review`, `scrutinize` และ `simplify` รันทุก review, `t4-gates` รันสุดท้าย, `security-review` รันเมื่อ path ที่เปลี่ยนตรง pattern ความปลอดภัย (`.env`, `.github/`, `.claude/`, `.opencode/`, `.githooks/`), `test-quality` รันเมื่อมีการเปลี่ยนโค้ด และ `architecture-audit` รันเฉพาะ audit รายสัปดาห์ prompt ระบุ skill ที่ต้องรันและ skill ที่ถูกข้ามพร้อมเหตุผล `karpathy-guidelines` ถูกใช้ผ่าน prompt และผ่าน `simplify`
+
+summary จบด้วย **`Verdict: <n> blocker, <n> major`** ซึ่ง `post.py` คำนวณ (นับทุก tag `[blocker]`/`[major]` ใน summary และ body ของ inline นับเกินดีกว่านับขาด) review ที่ขาด section ของ skill ที่รัน หรือขาดบรรทัด `Skipped:` จะไม่ถูกโพสต์ · merge gate อ่านบรรทัดนี้ อย่าเปลี่ยนรูปแบบโดยไม่แก้ `.claude/hooks/t4-opencode-gate` ด้วย
+
+### เมื่อ OpenCode ใช้งานไม่ได้
+
+ความล้มเหลวของโครงสร้างพื้นฐาน — model ตอบ 429, sign in หรือ App token ล้ม, ค้าง, ชน hard cap, review ผิดรูปแบบ, คำตอบว่าง — **ไม่** ทำให้ check `review` แดง step สุดท้ายจะโพสต์ `OpenCode unavailable: <cause>` เป็น comment บน issue (ไม่ใช่ review) แล้ว exit 0 check จะแดงเฉพาะสาเหตุจาก config หรือความปลอดภัย: repo variable ของ client-id หาย, ไม่มีสิทธิ์ `id-token`, tool policy ถูกละเมิด, App token ไม่ได้จำกัดอยู่ที่ repo นี้พอดี หรือ GitHub ปฏิเสธประกาศนั้นเอง ให้บันทึก gate เป็น `not-run` พร้อมสาเหตุนั้น
+
+### งบเวลา
+
+| Workflow | idle budget (นาที) | hard cap (นาที) | `timeout-minutes` ของ job |
+|---|---|---|---|
+| `opencode-review.yml` | 4 | 20 | 30 |
+| `opencode-ask.yml` | 4 | 9 | 14 |
+| `opencode-audit.yml` | 4 | 15 | 20 |
+| `opencode-dispatch.yml` | 4 | 12 | 17 |
+| `opencode-triage.yml` | 4 | 7 | 12 |
+
+idle budget คือระยะเผื่อเหนือ model turn หนึ่ง turn ที่เงียบ · CI ใช้ model ฟรีไม่ได้ (`429 FreeUsageLimitError`) · PR จาก fork ไม่ได้รับ review · workflow ที่ทำงานบน `issue_comment`, `issues`, `schedule` และ `workflow_dispatch` รันจาก `main` จึงใช้ได้หลัง PR นี้ merge แล้วเท่านั้น
+
+## Review gates — ด่านก่อน merge ของ OpenCode
+
+หัวข้อนี้คือ policy การ review ก่อน merge และมีผลเหนือข้อความใดที่บอกว่า review ของ OpenCode เป็นแค่คำแนะนำ **gate ปิดอยู่ใน PR นี้**: `"requireOpenCodeReview": false` ใน `.claude/t4.json` และจะปิดไปจนกว่า review ของ bot จะโพสต์ครั้งแรก ระหว่างนี้ review เป็นแค่ evidence และ `/code-review` กับ `/scrutinize` ยังเป็นงานที่ agent ต้องทำเอง
+
+**ด่านจริงคือ hook** `t4-opencode-gate` ทำงานกับคำสั่งของ Bash, PowerShell และ Monitor และกับ tool merge ของ GitHub MCP มันเปิดเมื่อ `"requireOpenCodeReview": true` อยู่ใน `.claude/t4.json` ของ working tree **หรือ** ในสำเนาของ default branch ซึ่ง hook อ่านด้วย `gh api` ถ้า default branch เปิดไว้ ค่าในสำเนานั้นชนะ (bot login, `riskPaths`, เพดานรอบ) การแก้ที่ยังไม่ commit หรือ worktree เก่าจึงปิดมันไม่ได้ config อ่านจาก repo ที่ merge **เข้าไป** (`--repo`, `-R`, URL ของ PR) ไม่ใช่แค่ repo ที่ project directory ชี้อยู่ HTTP 404 ตอนอ่าน config นั้นแปลว่า gate ปิดอยู่ที่ repo นั้น error ตอนอ่านแบบอื่นทั้งหมดจะปฏิเสธ
+
+### ใคร review
+
+| กรณี | Review | หลักฐานที่ gate ตรวจ |
+|---|---|---|
+| ทุก PR | OpenCode: check `review` ที่โพสต์โดย `opencodeBotLogin` (`opencode-agent[bot]`) | review ล่าสุดที่ head SHA จบด้วย `Verdict: 0 blocker, 0 major` และทุก thread ที่ bot เปิดใน PR ไม่ว่ารอบไหน ถูก resolve แล้ว และมีคำตอบจากเรา หรือเป็น outdated |
+| ไฟล์ที่เปลี่ยน (หรือ path เดิมของไฟล์ที่ rename) ตรงกับ `riskPaths` | OpenCode **บวก** review อิสระจาก subagent อีกหนึ่งครั้ง | comment ใน PR ที่บรรทัดแรกคือ `<!-- t4:independent-review head=<sha> -->` ตามด้วยสิ่งที่พบและวิธีจัดการแต่ละข้อ |
+| OpenCode ใช้ไม่ได้ — model ตอบ 429, App token ล้ม, timeout หรือ check `review` จบโดยไม่มี review เพราะเหตุด้าน infra | review ตัวเองแบบสำรองด้วย subagent: `code-review`, `scrutinize`, `simplify` บวก `security-review` เมื่อเกี่ยวข้อง | comment ใน PR ที่บรรทัดแรกคือ `<!-- t4:opencode-fallback head=<sha> reason="<cause>" -->` **และ** comment independent-review ทั้งคู่ที่ head SHA ต้องมี check run `review` ที่ head ซึ่ง **จบแล้ว** ด้วย จึงใช้ทางสำรองระหว่างที่ OpenCode ยังทำงานอยู่ไม่ได้ |
+
+เมื่อเปิด gate review ของ OpenCode **คือ** ด่าน `code-review` + `scrutinize` และนอกจากกรณีข้างบน agent จะไม่ spawn subagent มา review งานของตัวเอง TDD, `verify` และ trigger `simplify` / `security-review` ระหว่าง session ยังเป็นงานของ agent เอง ถ้า gate ปิด — วันนี้ — ตารางที่หัวไฟล์นี้ใช้ตามเดิม
+
+### คำสั่ง merge แบบเดียวที่ผ่าน
+
+```bash
+gh pr merge <number|PR URL> --squash --match-head-commit <head sha>
+```
+
+รันเป็น **คำสั่งเดียวใน tool call นั้น** ด้วย `gh` เปล่า ๆ (ไม่ใส่ path ไม่ใช้ call operator) เพราะคำสั่งอื่นใน call เดียวกันเปลี่ยนได้ว่า `gh` ตัวไหนจะรัน (`export PATH=…`, `hash -p`, alias, `cd`) ใส่ `# comment` ต่อท้ายได้ gate จะปฏิเสธแบบ fail-closed กับข้อความอื่นที่ดูเหมือน merge: `pr merge`, `/pulls/<n>/merge`, `mergePullRequest` และ `enablePullRequestAutoMerge` โดยนับทั้งในข้อความดิบที่ตัด quote และ escape ออกแล้ว และในคำที่ lex แล้ว ครอบคลุมตัวห่อและ prefix (`bash -c`, `eval`, `xargs`, `{ …; }`, `if …; then`, `time`, `env`, `command`, `VAR=x`), ทางอื่น (`gh -R x pr merge`, `gh api … merge`, merge สองครั้งในคำสั่งเดียว) และ shell expansion ใน argument ของ merge (`$`, backtick, `{ }`, `* ? [ ]`, `( )`, splat ของ PowerShell, line continuation) นอกจากนี้ยังปฏิเสธเมื่อไม่ระบุ PR หรือระบุเป็นชื่อ branch, ไม่มีหรือใช้ `--match-head-commit` ที่เก่าแล้ว, `--auto` ทุกรูปแบบ, `--admin` และ flag ที่ไม่รู้จัก subject ที่มีวงเล็บให้ใส่ quote
+
+**คำสั่งที่ไม่ใช่ merge แต่แค่เอ่ยถึง merge ก็ถูกปฏิเสธด้วย** (`rg 'pr merge' docs/`): การแยกการเอ่ยถึงออกจาก merge ที่ปลอมตัวมาต้องใช้ grammar ของ shell ทั้งหมด gate จึงตั้งใจ fail closed ให้ย้ายข้อความแบบนั้นไปไว้ในไฟล์ (`--body-file`, `-F`) หรือ heredoc
+
+### Loop review → แก้
+
+1. **Push** แล้ว OpenCode จะ review head ใหม่ รอด้วย `gh pr checks <n> --watch`
+2. **อ่าน review ล่าสุดที่ head ปัจจุบัน:** `gh api repos/Slow-Inc/Team-Knowledge/pulls/<n>/reviews` ผู้เขียน `opencode-agent[bot]` และ `commit_id` = head SHA อ่าน summary บรรทัดสุดท้าย `Verdict: <n> blocker, <n> major` และ inline thread ทั้งหมด ข้อที่พบอาจอยู่แค่ใน summary เพราะ inline comment มีเพดาน 15 ข้อ
+3. **จัดการทุกข้อ** ถ้าถูกต้องให้แก้ ถ้าไม่แก้ให้ตอบใน thread พร้อมเหตุผล แล้ว **resolve thread** thread ที่ resolve แล้วจะผ่านก็ต่อเมื่อมีคำตอบของเรา หรือเป็น outdated เพราะการแก้เปลี่ยนบรรทัดนั้น id ของ thread มาจาก `pullRequest.reviewThreads { id isResolved }` ใน GraphQL และ resolve ด้วย `gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<id>"}){thread{isResolved}}}'`
+4. **ถ้า push การแก้ ให้กลับไปข้อ 1** head ใหม่ต้องมี review ของตัวเองที่ได้ `Verdict: 0 blocker, 0 major` และ thread จากรอบก่อนยังนับอยู่
+5. **merge เมื่อ gate ผ่านเท่านั้น** ด้วยคำสั่งข้างบน ถ้า PR แตะ risk path ให้โพสต์ comment independent-review ใหม่หลังทุกครั้งที่ push โดยระบุ head ใหม่
+6. **เพดานรอบ** `opencodeMaxRounds` (ค่าเริ่มต้น 5) จำกัด loop โดยนับจากจำนวน review ของ OpenCode บน commit ที่ต่างกัน ถ้าเกินเพดานแล้ว gate ยังไม่ผ่าน มันจะบอกให้ **หยุดและถาม owner** ห้าม push รอบใหม่ ให้รายงานข้อที่ยังค้างแล้วรอ
+7. **กฎข้อซ้ำ** ถ้าข้อเดิมกลับมาเป็นครั้งที่สาม ให้หยุดและถาม owner แม้ยังไม่ถึงเพดาน hook ไม่ได้ตรวจข้อซ้ำ ข้อนี้เป็นขั้นตอนที่ agent ต้องทำเอง
+
+### Marker
+
+โพสต์ marker แต่ละตัวเป็น **บรรทัดแรก** ของ comment ของมันเอง จากบัญชีของเรา (`gh pr comment <n> --body-file <file>`) gate ไม่สนใจ marker ที่อยู่ใน code fence, blockquote หรือบรรทัดหลัง ๆ และยอมรับเมื่อผู้เขียนไม่ใช่ bot และเป็น `OWNER`, `MEMBER` หรือ `COLLABORATOR`, SHA เป็น head ครบ 40 ตัวอักษร, `reason` ของทางสำรองเป็นสาเหตุจริง (ไม่ว่าง ไม่ใช่ `...`) และ comment independent-review มีข้อความอยู่ใต้บรรทัด marker ข้อความ block ของ gate แสดง marker เป็น placeholder เท่านั้น การแปะข้อความนั้นจึงไม่ช่วยให้ผ่าน
+
+```text
+<!-- t4:independent-review head=<40-char head sha> -->
+Independent review (subagent: code-review + scrutinize) of <sha>:
+1. <finding> — fixed in <commit>
+2. <finding> — not fixed: <reason>
+```
+
+```text
+<!-- t4:opencode-fallback head=<40-char head sha> reason="model 429 FreeUsageLimitError on run <id>" -->
+```
+
+### การเปิดใช้
+
+`.claude/t4.json` มี `requireOpenCodeReview`, `opencodeBotLogin`, `opencodeMaxRounds` และ `riskPaths` (glob: `**` ข้ามหลาย directory, `*` อยู่ใน directory เดียว) ให้ ship gate โดยปิดสวิตช์ไว้ merge แล้วค่อยตั้งเป็น `true` ใน PR ถัดไปเมื่อ review แรกโพสต์แล้ว — `opencodeNote` ในไฟล์นั้นเขียนไว้แบบเดียวกัน และขั้น OpenCode ของ bootstrap จะตั้งค่านี้ให้ repo ใหม่
+
+### Trailer `T4-Gates`
+
+เมื่อเปิด gate `code-review=ran` และ `scrutinize=ran` แปลว่า OpenCode review งานแล้ว หรือ review สำรองด้วย subagent ได้รันแล้ว · trailer ถูกเขียนตอน commit ซึ่งมักเกิดก่อน OpenCode รัน ค่าที่ซื่อตรงตอนนั้นจึงเป็น `not-run` · สิ่งที่บังคับ review คือ merge gate ไม่ใช่ trailer
+
+### ข้อจำกัด
+
+- **ผูกได้แค่ Claude** คนที่ merge บนเว็บไม่ถูก hook เห็น required check ฝั่ง server คือด่านสำรอง: วันนี้มี `docs` และ `guards`
+- **วิธี block** คือ JSON `deny` ของ PreToolUse บน stdout แล้ว exit 0 เหมือน `t4-gate` ไม่ใช้ exit code เพราะบน Windows `run-hook.cmd` รัน `exit /b %ERRORLEVEL%` อยู่ใน block `( … )` ซึ่งถูกขยายเป็น 0 ตั้งแต่ตอน parse การอนุญาต = exit 0 และ stdout ว่าง
+- **Fail closed:** `gh` หรือ API error, GraphQL `errors`, ตัวตรวจ crash, output ที่ไม่ใช่ deny object ตัวเดียว, exit หรือ signal ที่ไม่คาดคิด, ไม่มี perl ขณะที่สวิตช์ในเครื่องเปิดอยู่, งบเวลา `gh` 100 วินาที และ hook timeout (`timeout: 150`, `onFailure: "block"`)
+- **"เชื่อถือได้" ดูจากตัวตน** agent ก็โพสต์ในชื่อบัญชี OWNER คำตอบที่เชื่อถือได้จึงไม่ได้พิสูจน์ว่าคนเป็นคนเขียน
+- **hook ที่อ่านข้อความมองไม่เห็นรูปแบบทางอ้อม:** `$(…)`, ตัวแปรที่เก็บคำสั่ง, คำสั่งที่ encode ไว้, script ที่เขียนใน call หนึ่งแล้วรันในอีก call ruleset เป็นด่านสำรอง
+- `run-hook.cmd` exit 0 เมื่อไม่มี bash (fail-open) อีกเหตุผลที่ gate พึ่ง deny JSON
+- PR ที่มี review thread เกิน 100 ถูก block เพราะ gate ไม่ได้อ่านหลายหน้า
+- PR จาก Dependabot ไม่ได้รับ review ของ OpenCode (ผู้เขียนที่เป็น bot ถูกข้าม) ให้ใช้ทางสำรอง
+
+## ภาษาของเอกสาร
+
+`docs/agents/*` และ governed doc อื่นพาทั้งสองภาษามาในไฟล์เดียว: block `<!-- lang:en -->` แล้วตามด้วย `<!-- lang:th -->` ที่ mirror เต็มที่ depth เดียวกัน — ไม่ใช่การสรุป · identifier, label, command และ path คงเป็นภาษาอังกฤษในเนื้อหาไทย · issue, PRD และ PR body ใช้กฎของ tracker ใน `docs/agents/issue-tracker.md`
+<!-- lang:end -->

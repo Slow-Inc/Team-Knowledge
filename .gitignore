@@ -1,0 +1,17 @@
+# Node / Bun dependency tree
+node_modules/
+
+# Python bytecode (the OpenCode bundle's post-processing scripts are Python)
+__pycache__/
+*.pyc
+
+# Local Claude Code permissions — not part of the committed operating layer
+.claude/settings.local.json
+
+# Runtime state written into .claude/ while a session runs: per machine, per
+# session, meaningless in anyone else's checkout. Untracked inside tracked
+# territory is what trips .githooks/check-tree-budget on every push.
+.claude/t4-review-state.json
+.claude/t4-receipt-counts.json
+.claude/t4-canary-disabled
+.claude/t4-classifier-counts.json

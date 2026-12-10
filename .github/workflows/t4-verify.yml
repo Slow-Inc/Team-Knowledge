@@ -1,0 +1,69 @@
+# T4 verify — the server-side gate. Checks the machine runs, which an agent
+# cannot satisfy except by making them green.
+#
+# The repo is docs-only today, so the one real check is `docs` (markdown lint).
+# When the first code lands, add `lint` / `typecheck` / `test` / `build` as
+# separate jobs and require them in the ruleset — see xeno-skills
+# `t4-project-bootstrap/references/ci-cd-layer.md`. Do not add a job that runs a
+# script the repo does not have: a permanently-red check teaches everyone to
+# ignore red.
+name: T4 verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read   # `guards` reads the PR body with `gh pr view`
+
+concurrency:
+  group: t4-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    # Required status check context: `docs` (the job key is the context when
+    # the job sets no `name:`).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2        # pinned: a floating bun makes the gate drift
+      - run: bun install --frozen-lockfile
+      - run: bun run docs:lint
+
+  guards:
+    # Required status check context: `guards`.
+    #
+    # The job is conditioned on `pull_request` rather than leaving its steps
+    # conditional: on a `push` there is no PR body and no base branch, so a job
+    # that ran with no steps would report a green that could never be red.
+    #
+    # `check-tree-budget` is deliberately NOT run here: it counts
+    # `git status --porcelain` (check-tree-budget:20), and a CI checkout is
+    # clean, so in CI it can only ever pass — a green that was never capable of
+    # red. It lives in the local pre-push hook, where the dirty tree exists.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch the PR base branch
+        run: git fetch --no-tags origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+      - name: check-issue-ref
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PR_BODY="$(gh pr view "${{ github.event.number }}" --json body -q .body)" \
+            sh .githooks/check-issue-ref
+      - name: check-gate-ledger
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: sh .githooks/check-gate-ledger

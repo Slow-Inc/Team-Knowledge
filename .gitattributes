@@ -1,0 +1,11 @@
+# Hook and guard scripts are executed by bash / POSIX sh. CRLF breaks the
+# shebang and leaks `\r` into strings, so pin them to LF regardless of
+# core.autocrlf — a Windows checkout is the normal case here.
+.claude/hooks/*  text eol=lf
+.githooks/*      text eol=lf
+
+# The OpenCode bundle's scripts run under bash in Actions and are byte-compared
+# against the xeno-skills upstream copy; a CRLF checkout would report drift on
+# identical content.
+.github/opencode/**  text eol=lf
+.github/actions/**   text eol=lf
