@@ -167,3 +167,25 @@ jobs:
         # Exits 1 (red) only for config or security causes, or when GitHub refuses the
         # notice (401/403), so a PR is never left with neither review nor notice; else 0.
         run: python3 -I _trusted/opencode/post.py notice "$RUNNER_TEMP/opencode-cause" "$GITHUB_REPOSITORY" "$PR" "$HEAD_SHA"
+  debug-context:
+    # TEMPORARY diagnostic — removed before merge.
+    runs-on: ubuntu-latest
+    steps:
+      - name: print event facts
+        run: |
+          echo "repo=${{ github.repository }}"
+          echo "head_repo=${{ github.event.pull_request.head.repo.full_name }}"
+          echo "assoc=${{ github.event.pull_request.author_association }}"
+          echo "draft=${{ github.event.pull_request.draft }}"
+          echo "user_type=${{ github.event.pull_request.user.type }}"
+          echo "cond1=${{ github.event.pull_request.head.repo.full_name == github.repository }}"
+          echo "cond2=${{ contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) }}"
+          echo "cond3=${{ !github.event.pull_request.draft }}"
+          echo "cond4=${{ github.event.pull_request.user.type != 'Bot' }}"
+      - name: same if as review
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository
+          && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+          && !github.event.pull_request.draft
+          && github.event.pull_request.user.type != 'Bot'
+        run: echo "the review if-condition is TRUE"
