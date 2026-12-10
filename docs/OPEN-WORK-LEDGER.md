@@ -14,7 +14,7 @@ credential หรือ layer อื่นก่อน) · 🔴 **UNTRACKED** (�
 
 **Tier:** Seed (`t4-project-bootstrap`) · กำลังติดตั้ง operating layer และยัง**ไม่มีโค้ด product** —
 `apps/` กับ `packages/` ยังไม่เกิด; สิ่งที่บอกหน้าตา layout ที่จะได้มีอยู่ที่เดียวคือ
-`MASTER_PLAN_V1.0.md` §15
+`docs/MASTER_PLAN_V1.0.md` §15
 
 ---
 
@@ -39,7 +39,7 @@ credential หรือ layer อื่นก่อน) · 🔴 **UNTRACKED** (�
 | **Lazy governance docs** — `CONTEXT.md`, `PRODUCT.md`, `UBIQUITOUS_LANGUAGE.md` **ตั้งใจไม่ให้มี** ที่ tier Seed | 🟡 | สร้างเมื่อมีคำหรือการตัดสินใจที่ลงตัวจริง ไม่ใช่ก่อนหน้านั้น (ตาราง tier ของ `t4-project-bootstrap`) | พอมีคำที่ตกลงได้หรือ decision ที่ accept ครั้งแรก ค่อยเขียน doc ตอนนั้น ด้วยคำของโปรเจกต์นี้เอง (Discord Q&A, decision memory, API readiness, feature owner); อย่า scaffold ไฟล์ governance เปล่า ๆ ตอนนี้ |
 | **Dependabot exemption ใน `guards`** — job `guards` รันเสมอ แต่ข้าม `check-issue-ref` / `check-gate-ledger` เมื่อ `github.event.pull_request.user.login == 'dependabot[bot]'` (PR ที่ bot สร้างฝั่ง server ไม่มี issue ref/trailer ตามธรรมชาติ) | ✅ | **ทดสอบแล้ว 2026-12-10:** PR #4 (`actions/checkout` bump) rebase แล้วที่ head `364dc73b` → `docs` pass และ `guards` pass (run `48451192590`) | ไม่มี · ถ้าในอนาคต Dependabot เปลี่ยนชื่อผู้สร้าง ให้แก้ predicate ที่ job `env` จุดเดียว |
 | **Upstream patch: reviewer รองรับ `CONTRIBUTOR`** — `.github/workflows/opencode-review.yml` ถูก patch ให้รับ `author_association: CONTRIBUTOR` (ค่าที่ event ของ repo นี้รายงานให้ owner) ซึ่งเป็น local divergence ไฟล์เดียวจาก bundle `xeno-skills` | 🟢 | `setup-opencode.sh --force` จะทับ patch นี้; หลักฐานว่าจำเป็น: debug run `48441288056`, review จริง run `48441582113` | เปิด PR/issue ที่ `xenodeve/xeno-skills` ให้รับ `CONTRIBUTOR` ในเงื่อนไข reviewer แล้วดึง bundle ใหม่ — หลัง upstream merge จึงลบ patch ท้องถิ่นนี้ |
-| **Product implementation** — `apps/{web,api,discord-bot,worker,agent-runtime}` + `packages/{contracts,database,core,opencode-client,mcp-tools,integrations,knowledge-engine,ui,config}` ตาม `MASTER_PLAN_V1.0.md` §15 | 🟢 | ยังไม่เริ่ม; ลำดับถูกตรึงไว้โดย §16 — Phase 0 feasibility (gate G0) ก่อน, integration ที่เสี่ยงที่สุดก่อน | เริ่มที่ **P0-01**: ตรวจ contract ของ OpenCode server/SDK กับ version ที่ pin ไว้ แล้วรัน isolated session ที่มี timeout/cancel (`docs/VERSIONS.md`); อย่า scaffold ทั้ง tree — §15 เองก็บอกว่าอย่าสร้าง package เปล่าเพื่อให้ตรงกับมัน · ถ้า `MASTER_PLAN_V1.0.md` หายหรือถูกตัดใน working tree ให้ restore จาก `main` ก่อนวางแผน |
+| **Product implementation** — `apps/{web,api,discord-bot,worker,agent-runtime}` + `packages/{contracts,database,core,opencode-client,mcp-tools,integrations,knowledge-engine,ui,config}` ตาม `docs/MASTER_PLAN_V1.0.md` §15 | 🟢 | ยังไม่เริ่ม; ลำดับถูกตรึงไว้โดย §16 — Phase 0 feasibility (gate G0) ก่อน, integration ที่เสี่ยงที่สุดก่อน | เริ่มที่ **P0-01**: ตรวจ contract ของ OpenCode server/SDK กับ version ที่ pin ไว้ แล้วรัน isolated session ที่มี timeout/cancel (`docs/VERSIONS.md`); อย่า scaffold ทั้ง tree — §15 เองก็บอกว่าอย่าสร้าง package เปล่าเพื่อให้ตรงกับมัน · ถ้า `docs/MASTER_PLAN_V1.0.md` หายหรือถูกตัดใน working tree ให้ restore จาก `main` ก่อนวางแผน |
 
 ---
 
@@ -52,6 +52,6 @@ credential หรือ layer อื่นก่อน) · 🔴 **UNTRACKED** (�
 และ GitHub App พร้อม; review จาก `opencode-agent[bot]` โพสต์จริงแล้วสองรอบ · เหลือพลิก `requireOpenCodeReview`
 ใน PR ของมันเอง หลัง review ที่ head สุดท้ายของ PR นั้นสะอาด
 
-**Phase 2 — product implementation เริ่มที่ Phase 0 / P0-01 ของ `MASTER_PLAN_V1.0.md` §16**
+**Phase 2 — product implementation เริ่มที่ Phase 0 / P0-01 ของ `docs/MASTER_PLAN_V1.0.md` §16**
 ไม่ใช่ที่ tree ของ repository ใน §15 · check `docs` จะถูกอัปเกรดเป็น check โค้ดสี่ตัวจริงตอนที่
 package แรกเกิด

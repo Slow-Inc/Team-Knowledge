@@ -10,7 +10,7 @@ product ยัง**ไม่มีโค้ด**, และ domain ยังไ�
 
 **Why:** ที่ tier Seed ความจำถาวรคือสิ่งที่กันไม่ให้ bootstrap ถูกทำซ้ำใหม่ทุก session · ถ้าเขียน
 `CONTEXT.md`, `PRODUCT.md` และ `UBIQUITOUS_LANGUAGE.md` ตอนนี้ มันจะเป็นสำเนาของ
-`MASTER_PLAN_V1.0.md` ที่ไม่มีหลักฐานรองรับคำศัพท์ — แผนเองก็ระบุ stack, schema, threshold และ
+`docs/MASTER_PLAN_V1.0.md` ที่ไม่มีหลักฐานรองรับคำศัพท์ — แผนเองก็ระบุ stack, schema, threshold และ
 policy ของตัวเองว่าเป็นข้อเสนอที่ต้องยืนยันใน Phase 0
 
 **How to apply:** อ่าน `docs/OPEN-WORK-LEDGER.md` และ vault นี้ตอนเริ่ม session; เขียน governance

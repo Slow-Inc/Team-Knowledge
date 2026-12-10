@@ -84,7 +84,7 @@ body ของทุก ADR เรียงตามนี้:
   `Superseded by NNNN` · ข้อความเดิมคือประวัติ; การลบมันทิ้งคือ failure mode
 - **ยึดทุกข้อกล่าวอ้างกับโค้ดที่มีอยู่จริงตอนนี้.** อ้างจุดที่บังคับใช้ — `path/to/file.ts:42`,
   ชื่อฟังก์ชันหรือ symbol, commit SHA ที่ทำให้เกิด · ระหว่างที่ repository นี้ยังไม่มี implementation
-  ให้อ้าง issue number หรือ section ของแผนที่ตรึงข้อจำกัดไว้ (`MASTER_PLAN_V1.0.md`, section N)
+  ให้อ้าง issue number หรือ section ของแผนที่ตรึงข้อจำกัดไว้ (`docs/MASTER_PLAN_V1.0.md`, section N)
   แล้วค่อยเพิ่ม citation ของโค้ดเมื่อโค้ดมี
 - **ห้ามกุหลักฐาน.** ถ้าตัวเลขไหนไม่ได้วัด ให้เขียน `not measured` · ถ้าทางเลือกไหนไม่ได้ถูก
   ประเมินจริงจัง ให้บอกตามนั้น

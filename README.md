@@ -8,8 +8,8 @@
 
 | Path | คืออะไร |
 |---|---|
-| `PoC.md` | ปัญหา ขอบเขต สถาปัตยกรรมภาพรวม และ flow สำหรับ demo — เอกสารต้นทาง |
-| `MASTER_PLAN_V1.0.md` | แผน implement: ขอบเขต, stack, contract, roadmap, gate ก่อนปล่อย |
+| `docs/PoC.md` | ปัญหา ขอบเขต สถาปัตยกรรมภาพรวม และ flow สำหรับ demo — เอกสารต้นทาง |
+| `docs/MASTER_PLAN_V1.0.md` | แผน implement: ขอบเขต, stack, contract, roadmap, gate ก่อนปล่อย |
 | `docs/agents/` | วิธีทำงานใน repo นี้ — issue tracker, triage label, workflow, glossary ของโดเมน |
 | `docs/OPEN-WORK-LEDGER.md` | ตอนนี้มีอะไรค้าง และงานแต่ละชิ้นอยู่สถานะไหน |
 | `docs/adr/` | บันทึกการตัดสินใจและข้อตกลงการเขียน |
