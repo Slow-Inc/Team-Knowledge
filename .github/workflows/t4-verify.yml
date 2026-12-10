@@ -47,7 +47,11 @@ jobs:
     # `git status --porcelain` (check-tree-budget:20), and a CI checkout is
     # clean, so in CI it can only ever pass — a green that was never capable of
     # red. It lives in the local pre-push hook, where the dirty tree exists.
-    if: github.event_name == 'pull_request'
+    # Dependabot PRs are exempt by nature: the bot creates them server-side, so they
+    # never pass through an agent's tool loop and carry no issue reference or gate
+    # trailer. Exempting the job makes the check report as skipped; requiring it to
+    # pass would block every dependency update forever.
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

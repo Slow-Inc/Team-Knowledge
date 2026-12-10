@@ -30,9 +30,18 @@ permissions: {}
 jobs:
   review:
     # Same-repo PRs only (forks are skipped), by collaborators, non-draft, non-bot.
+    #
+    # LOCAL PATCH (Team-Knowledge, 2026-12-10): `CONTRIBUTOR` is accepted here. The
+    # repository owner is an admin of the `Slow-Inc` org, but the pull_request event
+    # payload still reports `author_association: CONTRIBUTOR`, so the upstream list
+    # skipped the job on every PR of this repo (proved with a temporary debug job,
+    # run 48441288056). Same-repo-only is still enforced above: a `CONTRIBUTOR`
+    # who can open a branch in this repository already has push access. This is the
+    # one file in the bundle that differs from `xeno-skills`; re-running
+    # `setup-opencode.sh --force` would overwrite it.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
-      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.pull_request.author_association)
       && !github.event.pull_request.draft
       && github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
