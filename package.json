@@ -1,0 +1,13 @@
+{
+  "name": "team-knowledge",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Agentic Team Knowledge Assistant — shared knowledge and decision memory for a software team",
+  "scripts": {
+    "docs:lint": "markdownlint-cli2",
+    "verify": "bun run docs:lint"
+  },
+  "devDependencies": {
+    "markdownlint-cli2": "^0.18.1"
+  }
+}

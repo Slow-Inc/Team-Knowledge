@@ -1,0 +1,26 @@
+# Team Knowledge
+
+Shared knowledge and decision memory for a software team: an agentic assistant that sits inside the tools the team already uses (Discord, GitHub, Google Calendar, meeting documents) instead of asking anyone to change how they work.
+
+**Status: planning baseline — no application code yet.** The repository holds the product definition, the master plan, and the agent operating layer that governs how work happens here.
+
+## Documents
+
+| Path | What it is |
+|---|---|
+| `PoC.md` | Problem statement, scope, high-level architecture and the demo flow — the source document |
+| `MASTER_PLAN_V1.0.md` | Implementation plan: scope, stack, contracts, roadmap, release gates |
+| `docs/agents/` | How work happens here — issue tracker, triage labels, workflow, domain glossary |
+| `docs/OPEN-WORK-LEDGER.md` | What is open right now and where each piece of work stands |
+| `docs/adr/` | Decision records and their convention |
+| `CLAUDE.md` | The operating manual an agent reads at session start |
+
+## Working in this repo
+
+This repo is **agent-primary**: the coding agent is the main developer, so the documents above are its operating manual rather than team paperwork.
+
+- Read `CLAUDE.md` first — it defines the session-start protocol.
+- `bun install` installs the docs toolchain.
+- `git config core.hooksPath .githooks` enables the git guards once per clone (they are opt-in by design).
+- `bun run verify` is the fast local gate. Today it is `docs:lint` (markdown lint); it grows with the first code.
+- Every change maps to a GitHub issue, and every PR references one.
