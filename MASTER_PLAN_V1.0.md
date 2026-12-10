@@ -1,4 +1,5 @@
 # Agentic Team Knowledge Assistant
+
 ## Master Plan V1.0 — Discord-first & OpenCode Edition
 
 | Field | Value |
@@ -842,16 +843,16 @@ Status template:
 
 ### Technical reference links (documentation checked for relevant capabilities, 2026-12-10)
 
-- OpenCode documentation: https://opencode.ai/docs/
-- OpenCode MCP servers: https://opencode.ai/docs/mcp-servers/ — integration and session metadata; exact version contract still requires spike.
-- OpenCode tools: https://opencode.ai/docs/tools/ — built-in/MCP tool capabilities and permission considerations.
-- OpenCode configuration: https://opencode.ai/docs/config — verify configuration syntax for chosen release.
-- discord.js voice documentation: https://discord.js.org/docs/packages/voice/main — receive-related capabilities and DAVE library dependencies; verify actual capture behavior.
-- GitHub Apps vs OAuth apps: https://docs.github.com/en/apps/oauth-apps/differences-between-github-apps-and-oauth-apps — targeted permissions.
-- GitHub webhook setup: https://docs.github.com/en/webhooks/using-webhooks/creating-webhooks — webhook secret and event configuration.
-- Google Calendar scopes: https://developers.google.com/workspace/calendar/api/auth
-- Google Calendar FreeBusy: https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query
-- Google Calendar event insertion: https://developers.google.com/workspace/calendar/api/v3/reference/events/insert
+- OpenCode documentation: <https://opencode.ai/docs/>
+- OpenCode MCP servers: <https://opencode.ai/docs/mcp-servers/> — integration and session metadata; exact version contract still requires spike.
+- OpenCode tools: <https://opencode.ai/docs/tools/> — built-in/MCP tool capabilities and permission considerations.
+- OpenCode configuration: <https://opencode.ai/docs/config> — verify configuration syntax for chosen release.
+- discord.js voice documentation: <https://discord.js.org/docs/packages/voice/main> — receive-related capabilities and DAVE library dependencies; verify actual capture behavior.
+- GitHub Apps vs OAuth apps: <https://docs.github.com/en/apps/oauth-apps/differences-between-github-apps-and-oauth-apps> — targeted permissions.
+- GitHub webhook setup: <https://docs.github.com/en/webhooks/using-webhooks/creating-webhooks> — webhook secret and event configuration.
+- Google Calendar scopes: <https://developers.google.com/workspace/calendar/api/auth>
+- Google Calendar FreeBusy: <https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query>
+- Google Calendar event insertion: <https://developers.google.com/workspace/calendar/api/v3/reference/events/insert>
 
 References establish documented capability, not that integrations were run. All other architecture details, sample data, metrics and policies in this plan are proposed implementation decisions unless marked confirmed or source-derived.
 
