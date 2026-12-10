@@ -29,10 +29,12 @@ permissions: {}
 
 jobs:
   review:
-    # Same-repo PRs only (forks are skipped), by collaborators, non-draft, non-bot.
+    # Same-repo PRs only (forks are skipped), by collaborators/contributors, non-draft, non-bot.
+    # LOCAL PATCH (Team-Knowledge, 2026-12-10): `CONTRIBUTOR` accepted — this repo's
+    # PR events report that association for the owner; see DONE.md for the detail.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
-      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.pull_request.author_association)
       && !github.event.pull_request.draft
       && github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest

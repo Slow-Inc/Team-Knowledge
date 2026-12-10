@@ -50,13 +50,22 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      IS_DEPENDABOT: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Fetch the PR base branch
         run: git fetch --no-tags origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+      - name: Dependabot exemption
+        # Server-created PRs carry no issue reference and no gate trailer. The job
+        # already runs (checkout + base fetch) either way; this step exists so the log
+        # says why the two guard steps below are skipped instead of leaving silence.
+        if: env.IS_DEPENDABOT == 'true'
+        run: echo "Dependabot PR — issue-ref and gate-ledger are exempt by nature."
       - name: check-issue-ref
+        if: env.IS_DEPENDABOT != 'true'
         env:
           BASE_REF: origin/${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
@@ -64,6 +73,7 @@ jobs:
           PR_BODY="$(gh pr view "${{ github.event.number }}" --json body -q .body)" \
             sh .githooks/check-issue-ref
       - name: check-gate-ledger
+        if: env.IS_DEPENDABOT != 'true'
         env:
           BASE_REF: origin/${{ github.base_ref }}
         run: sh .githooks/check-gate-ledger

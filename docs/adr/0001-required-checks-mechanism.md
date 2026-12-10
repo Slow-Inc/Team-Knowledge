@@ -1,0 +1,62 @@
+# ADR 0001 — บังคับ required checks บน `main` ด้วย classic branch protection เสริม ruleset
+
+- **Status:** Accepted (2026-12-10) — implemented
+- **Area:** Infra
+- **Related:** issue #1 · PR #3 · `.github/workflows/t4-verify.yml` · ruleset id `29153481`
+
+## Context (บริบท)
+
+หลัง bootstrap merge แล้ว `main` ต้องมี gate ที่คน merge บนเว็บก็ข้ามไม่ได้: ต้องผ่าน PR, ต้องผ่าน
+check `docs` และ `guards`, ห้าม force-push, ห้ามลบ branch และต้อง up-to-date กับ `main` ก่อน merge
+(`xeno-skills` → `t4-project-bootstrap` → `references/ci-cd-layer.md`)
+
+repo นี้เป็น public อยู่ใต้ org `Slow-Inc` และ API ของ ruleset **รับบาง rule type เท่านั้น**:
+
+- สร้าง ruleset สำเร็จด้วย `deletion`, `non_fast_forward`, `required_status_checks` →
+  `ruleset id 29153481` (`gh api repos/Slow-Inc/Team-Knowledge/rulesets`)
+- rule type `pull_request` ถูกปฏิเสธ **422** ทุก variant ที่ลอง (`required_approving_review_count: 0`,
+  parameters ว่าง, `required_review_thread_resolution: true`, `allowed_merge_methods`) ด้วยข้อความ
+  `Invalid property /rules/2: data matches no possible input`
+  (`gh api --method PUT repos/Slow-Inc/Team-Knowledge/rulesets/29153481`, probe 4 variants)
+- classic branch protection รับครบ: `PUT repos/.../branches/main/protection` → 200 โดยคืน
+  `required_status_checks.contexts = ["docs","guards"]`, `strict: true`,
+  `required_pull_request_reviews.required_approving_review_count = 0`,
+  `allow_force_pushes.enabled = false`, `allow_deletions.enabled = false`,
+  `required_conversation_resolution.enabled = true`
+
+## Decision (การตัดสินใจ)
+
+ใช้ **สองกลไกพร้อมกัน** เพราะแต่ละตัวปิดคนละช่อง:
+
+1. **ruleset `T4 main gate`** (`id 29153481`, `enforcement: active`) — `deletion`,
+   `non_fast_forward`, `required_status_checks` (`docs`, `guards`, strict) ตามที่ API รับได้
+2. **classic branch protection บน `main`** — เพิ่มส่วนที่ ruleset ทำไม่ได้: required pull request
+   และ required conversation resolution
+
+ทั้งสองอ้าง **check context ชุดเดียวกัน** คือ `docs` และ `guards` ซึ่งเป็น job key ใน
+`.github/workflows/t4-verify.yml` (job `docs` และ job `guards` ไม่ตั้ง `name:` override) — ถ้าเปลี่ยน
+ชื่อ job ต้องอัปเดตทั้ง ruleset และ branch protection พร้อมกัน ไม่งั้น required check จะค้าง
+"Expected — waiting for status"
+
+required approval เป็น **0** ตั้งใจ: repo นี้ agent เป็นผู้พัฒนาและยังไม่มี reviewer มนุษย์คนที่สอง
+การบังคับ approval ที่ agent ให้ตัวเองคือพิธีกรรม · เพิ่มเป็น 1 ทันทีที่มีคนที่สองบน repo
+
+## Alternatives considered (ทางเลือกที่พิจารณาแล้ว)
+
+- **ruleset เดียวครบทุก rule.** Rejected — API ปฏิเสธ rule `pull_request` บน repo นี้ด้วย 422 ทั้งสี่
+  variant ที่ลอง จึงไม่มีทางได้ required PR จาก ruleset
+- **classic branch protection เดียว.** Rejected — ทำได้จริงและครบ แต่ ruleset ให้ declarative
+  `non_fast_forward`/`deletion` และเป็นที่ที่ rule type ใหม่จะมาลง; ต้นทุนการมีสองชั้นต่ำกว่าความเสี่ยง
+  ที่ GitHub เปลี่ยนพฤติกรรมของชั้นใดชั้นหนึ่ง
+- **ไม่มี required check เลย.** Rejected — `docs`/`guards` เป็น check จริงสองตัวเดียวที่ repo นี้มี
+  และ PR ที่ไม่บังคับ check คือ PR ที่ merge ได้โดยไม่ผ่านอะไรเลย
+
+## Consequences (ผลที่ตามมา)
+
+- merge เข้า `main` ต้องผ่าน PR และ check `docs` + `guards` ต้องเขียวบน head ที่ up-to-date;
+  push ตรง, force-push และการลบ `main` ถูกปฏิเสธ (ยืนยันด้วย `gh api .../branches/main/protection`
+  แล้ว ไม่ใช่สันนิษฐาน)
+- ใครจะเพิ่ม required check ของโค้ด (`lint` / `typecheck` / `test` / `build`) ต้องเพิ่มใน **ทั้งสองที่**
+  — และต้องให้ workflow รันผ่านอย่างน้อยหนึ่งครั้งก่อน เพราะ GitHub เลือก check ที่ยังไม่เคยเห็นไม่ได้
+- ถ้า GitHub เริ่มรับ rule `pull_request` บน repo นี้ ให้ย้ายมาใช้ ruleset เดียวแล้วบันทึก ADR ใหม่
+  ว่า supersede ตัวนี้ (ไม่แก้ body ของ ADR นี้)

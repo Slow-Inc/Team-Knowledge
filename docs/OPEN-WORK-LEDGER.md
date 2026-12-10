@@ -18,38 +18,39 @@ credential หรือ layer อื่นก่อน) · 🔴 **UNTRACKED** (�
 
 ---
 
-## Track 1 — Bootstrap (PR นี้)
+## Track 1 — Bootstrap (ปิดแล้ว)
 
 | รายการ | สถานะ | Gate | งานถัดไป |
 |---|---|---|---|
-| **#1 `chore(bootstrap): install T4 operating layer and OpenCode reviewer`** — hooks `.claude/`, guards `.githooks/`, check `docs` ใน CI, OpenCode bundle, memory layer ชุดนี้ (`docs/OPEN-WORK-LEDGER.md`, `DONE.md`, `Obsidian-Team-Knowledge/`), `docs/agents/**`, `docs/adr/`, `CLAUDE.md` | 🚧 | owner **lead** · branch `chore/1-t4-bootstrap-opencode` · ทุก layer ลงขนานกันใน PR เดียว | ทำ layer ที่เหลือให้ครบ, เปิด PR, ทำให้ check `docs` เขียวและถูกตั้งเป็น required บน `main`, แล้วพลิกแถวนี้เป็น ✅ พร้อมบันทึก ship ไว้ใน `DONE.md` |
+| **#1 `chore(bootstrap): install T4 operating layer and OpenCode reviewer`** — hooks `.claude/`, guards `.githooks/`, check `docs` ใน CI, OpenCode bundle, memory layer ชุดนี้ (`docs/OPEN-WORK-LEDGER.md`, `DONE.md`, `Obsidian-Team-Knowledge/`), `docs/agents/**`, `docs/adr/`, `CLAUDE.md` | ✅ merge แล้ว | PR #3 (squash merge 2026-12-10) · issue #1 ปิดแล้ว · `docs` + `guards` เขียวและถูกบังคับบน `main` | ไม่มี · record การ ship อยู่ใน `DONE.md` |
 
 ## Track 2 — CI และ integration ภายนอก
 
 | รายการ | สถานะ | Gate | งานถัดไป |
 |---|---|---|---|
 | **Code CI checks** — check ที่ required วันนี้คือ `docs` (markdownlint-cli2 ผ่าน `bun run docs:lint`, config `.markdownlint-cli2.jsonc`) และ `guards` (`check-issue-ref` + `check-gate-ledger`); พอมีโค้ดแล้วเปลี่ยนเป็น job `lint` / `typecheck` / `test` / `build` ของจริง | 🟢 | เริ่มเมื่อโค้ดแรกใน `apps/` หรือ `packages/` ลง; pattern: `xeno-skills` → `t4-project-bootstrap` → `references/ci-cd-layer.md` | เมื่อมี package แรก: เพิ่ม job สี่ตัวใน `.github/workflows/t4-verify.yml`, อัปเดต required checks บน `main`, แล้วให้ `.claude/t4.json` → `verify` ชี้คำสั่งเร็วฝั่ง local ตัวเดียวกัน |
-| **#2 ขั้นตอนภายนอกของ OpenCode** — (1) ติดตั้ง OpenCode GitHub App บน `Slow-Inc/Team-Knowledge` (`https://github.com/apps/opencode-agent`, *Only select repositories*); (2) สร้าง OpenCode Console service account สองตัว — `Team-Knowledge PR Review` (Runs from **Pull requests**) และ `Team-Knowledge Automation` (Runs from branch `main`) — Console ผูกแต่ละตัวกับ id ของ repository นี้ (`1490569026`); (3) เก็บ client ID ของทั้งสองไว้เป็น repository variable `OPENCODE_PR_CLIENT_ID` และ `OPENCODE_AUTOMATION_CLIENT_ID`; (4) พิสูจน์ว่า `opencode-agent[bot]` โพสต์ review ที่ head SHA ของ PR จริง; (5) พลิก `"requireOpenCodeReview": true` ใน `.claude/t4.json` | 🟡 | **ติดที่ browser session ของ developer** — การติดตั้ง App และ Console service account ต้องมี owner ที่ sign in อยู่ และไม่มีคำสั่ง `gh` ตัวไหนทำแทนได้ · ณ 2026-12-10 `gh variable list` ว่างเปล่า | ตัวติดตามคือ **#2** · พา owner เดินตาม `docs/agents/opencode-setup.md` (มาใน PR นี้), ยืนยันของแต่ละชิ้น (App grant, account สองตัว, variable สองตัว), แล้วรอ review จริงที่ head SHA ก่อนพลิกสวิตช์ — ห้ามพลิกก่อน และห้ามปลอม review |
-| **Ruleset ของ `main`** — บังคับ pull request, บังคับ check `docs` และ `guards`, บล็อก force-push และการลบ branch | 🟡 | สร้างหลัง workflow มีอยู่และเคยรันเขียวหนึ่งครั้งเท่านั้น; `gh api repos/Slow-Inc/Team-Knowledge/rulesets` คืน `[]` เมื่อ 2026-12-10 | สร้าง ruleset, ยืนยันด้วย `gh api repos/Slow-Inc/Team-Knowledge/rulesets`, แล้วทดสอบว่า push ตรงเข้า `main` ถูกปฏิเสธ |
+| **#2 ขั้นตอนภายนอกของ OpenCode** — (1) ติดตั้ง OpenCode GitHub App บน `Slow-Inc/Team-Knowledge` (`https://github.com/apps/opencode-agent`, *Only select repositories*); (2) สร้าง OpenCode Console service account สองตัว — `Team-Knowledge PR Review` (Runs from **Pull requests**) และ `Team-Knowledge Automation` (Runs from branch `main`) — Console ผูกแต่ละตัวกับ id ของ repository นี้ (`1490569026`); (3) เก็บ client ID ของทั้งสองไว้เป็น repository variable `OPENCODE_PR_CLIENT_ID` และ `OPENCODE_AUTOMATION_CLIENT_ID`; (4) พิสูจน์ว่า `opencode-agent[bot]` โพสต์ review ที่ head SHA ของ PR จริง; (5) พลิก `"requireOpenCodeReview": true` ใน `.claude/t4.json` | 🟢 เหลือพลิก gate | ณ 2026-12-10: สร้าง Console service account แล้วทั้งสองตัว (`Team-Knowledge PR Review` = Pull requests, `Team-Knowledge Automation` = branch `main`) และตั้ง repo variable แล้วทั้งคู่ (`gh variable list` มีค่า `sk_…` ซึ่งเป็น credential ID ไม่ใช่ secret) · GitHub App ครอบ repo นี้แล้ว (ยืนยันทางอ้อม: review โพสต์ได้ในชื่อ `opencode-agent[bot]` เท่านั้นที่จะทำได้ผ่าน App token) · review แรกโพสต์แล้วที่ `86e81cc` ใน run `48441582113` (`Verdict: 1 blocker, 18 major`) และรอบสองที่ `b20381d` (`0 blocker, 7 major`) | ตัวติดตามคือ **#2** · ขั้นถัดไปเหลือข้อเดียว: พลิก `requireOpenCodeReview` ใน PR ของมันเอง หลัง review ที่ head สุดท้ายของ PR นั้นสะอาด · ห้ามพลิกก่อนมีหลักฐาน |
+| **[ADR 0001](adr/0001-required-checks-mechanism.md) — บังคับ required checks บน `main`** — rule `pull_request` ของ ruleset API ถูกปฏิเสธ 422 บน repo นี้ จึงใช้ ruleset `T4 main gate` (`id 29153481`: deletion, non_fast_forward, required checks) เสริมด้วย classic branch protection (required PR, strict, block force-push/deletion, conversation resolution) | ✅ | ยืนยันด้วย `gh api repos/Slow-Inc/Team-Knowledge/rulesets` และ `gh api repos/Slow-Inc/Team-Knowledge/branches/main/protection` เมื่อ 2026-12-10 · check contexts `docs` + `guards` | เมื่อ GitHub รับ rule `pull_request` ให้รวมเป็น ruleset เดียวแล้ว supersede ADR 0001 · **ทดสอบแล้ว 2026-12-10:** `git push origin HEAD:main` ถูกปฏิเสธ `Changes must be made through a pull request` (exit 1) |
 
 ## Track 3 — Governance และ product
 
 | รายการ | สถานะ | Gate | งานถัดไป |
 |---|---|---|---|
 | **Lazy governance docs** — `CONTEXT.md`, `PRODUCT.md`, `UBIQUITOUS_LANGUAGE.md` **ตั้งใจไม่ให้มี** ที่ tier Seed | 🟡 | สร้างเมื่อมีคำหรือการตัดสินใจที่ลงตัวจริง ไม่ใช่ก่อนหน้านั้น (ตาราง tier ของ `t4-project-bootstrap`) | พอมีคำที่ตกลงได้หรือ decision ที่ accept ครั้งแรก ค่อยเขียน doc ตอนนั้น ด้วยคำของโปรเจกต์นี้เอง (Discord Q&A, decision memory, API readiness, feature owner); อย่า scaffold ไฟล์ governance เปล่า ๆ ตอนนี้ |
+| **Dependabot exemption ใน `guards`** — job `guards` รันเสมอ แต่ข้าม `check-issue-ref` / `check-gate-ledger` เมื่อ `github.event.pull_request.user.login == 'dependabot[bot]'` (PR ที่ bot สร้างฝั่ง server ไม่มี issue ref/trailer ตามธรรมชาติ) | 🟡 | ทดสอบหลัง merge: Dependabot PR ต้องได้ `guards` เขียว และ `docs` ต้องยังรันบน Dependabot PR ด้วย | หลัง merge PR #5 ให้ตรวจ Dependabot PR ที่เปิดอยู่ (หรือ rebase ให้มันรันใหม่) ว่า `guards` เขียว; ถ้าไม่ ให้กลับไปใช้ job-level `if` แล้วบันทึกเหตุผล |
+| **Upstream patch: reviewer รองรับ `CONTRIBUTOR`** — `.github/workflows/opencode-review.yml` ถูก patch ให้รับ `author_association: CONTRIBUTOR` (ค่าที่ event ของ repo นี้รายงานให้ owner) ซึ่งเป็น local divergence ไฟล์เดียวจาก bundle `xeno-skills` | 🟢 | `setup-opencode.sh --force` จะทับ patch นี้; หลักฐานว่าจำเป็น: debug run `48441288056`, review จริง run `48441582113` | เปิด PR/issue ที่ `xenodeve/xeno-skills` ให้รับ `CONTRIBUTOR` ในเงื่อนไข reviewer แล้วดึง bundle ใหม่ — หลัง upstream merge จึงลบ patch ท้องถิ่นนี้ |
 | **Product implementation** — `apps/{web,api,discord-bot,worker,agent-runtime}` + `packages/{contracts,database,core,opencode-client,mcp-tools,integrations,knowledge-engine,ui,config}` ตาม `MASTER_PLAN_V1.0.md` §15 | 🟢 | ยังไม่เริ่ม; ลำดับถูกตรึงไว้โดย §16 — Phase 0 feasibility (gate G0) ก่อน, integration ที่เสี่ยงที่สุดก่อน | เริ่มที่ **P0-01**: ตรวจ contract ของ OpenCode server/SDK กับ version ที่ pin ไว้ แล้วรัน isolated session ที่มี timeout/cancel (`docs/VERSIONS.md`); อย่า scaffold ทั้ง tree — §15 เองก็บอกว่าอย่าสร้าง package เปล่าเพื่อให้ตรงกับมัน · ถ้า `MASTER_PLAN_V1.0.md` หายหรือถูกตัดใน working tree ให้ restore จาก `main` ก่อนวางแผน |
 
 ---
 
 ## แผนบริหารงาน
 
-**Phase 0 — merge PR bootstrap.** ทุกอย่างรออยู่ข้างหลังมัน: session ใหม่ไม่มีกฎให้อ่านจนกว่า
-`CLAUDE.md` และ `docs/agents/**` จะมีอยู่ และ merge ครั้งแรกต้องไม่ตั้งนิสัยการ merge โดยไม่มี
-check จริง
+**Phase 0 — merge PR bootstrap · เสร็จแล้ว (PR #3, 2026-12-10).** session ใหม่มีกฎให้อ่านแล้ว
+(`CLAUDE.md` + `docs/agents/**`) และ merge ครั้งแรกผ่าน check `docs` + `guards` จริง
 
-**Phase 1 — browser session เดียวกับ owner สำหรับขั้นตอนภายนอกของ OpenCode.** ขั้นตอนพวกนี้เป็น
-รายการเดียวในที่นี้ที่ agent ทำคนเดียวไม่จบ; รวมไว้ในรอบเดียว owner เสียเวลาแค่ไม่กี่นาที
-และปลดล็อก review gate ให้ทุก PR ที่ตามมา
+**Phase 1 — ขั้นตอนภายนอกของ OpenCode (#2) · เกือบจบ.** Console service account 2 ตัว, repo variable 2 ตัว
+และ GitHub App พร้อม; review จาก `opencode-agent[bot]` โพสต์จริงแล้วสองรอบ · เหลือพลิก `requireOpenCodeReview`
+ใน PR ของมันเอง หลัง review ที่ head สุดท้ายของ PR นั้นสะอาด
 
 **Phase 2 — product implementation เริ่มที่ Phase 0 / P0-01 ของ `MASTER_PLAN_V1.0.md` §16**
 ไม่ใช่ที่ tree ของ repository ใน §15 · check `docs` จะถูกอัปเกรดเป็น check โค้ดสี่ตัวจริงตอนที่

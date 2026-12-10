@@ -48,7 +48,7 @@ T4-Gates: simplify=ran code-review=ran scrutinize=not-run security-review=n-a ve
 
 ## OpenCode (read-only reviewer)
 
-OpenCode is a second-model **reviewer and assistant** for this repo (issue #1). It **never changes code**: no job holds `contents: write`, and nothing commits, pushes, opens a PR or edits a file. Claude is the developer. The review cannot post anything yet — the OpenCode GitHub App, the two Console service accounts and the two repo variables are the owner's steps in `docs/agents/opencode-setup.md`, and until they exist the `opencode-*` workflows fail at start — and once it can post it is **advisory** until [the merge gate](#review-gates--opencode-merge-gate) is switched on.
+OpenCode is a second-model **reviewer and assistant** for this repo (issue #1). It **never changes code**: no job holds `contents: write`, and nothing commits, pushes, opens a PR or edits a file. Claude is the developer. The reviewer posts on this repo now: the GitHub App, the two Console service accounts and the two repo variables exist, and bot reviews have posted at head SHAs (evidence in `docs/agents/opencode-setup.md`). It stays **advisory** until [the merge gate](#review-gates--opencode-merge-gate) is switched on.
 
 The layer is installed by the bootstrap PR: workflows under `.github/workflows/`, the shared action `.github/actions/opencode-run/action.yml`, the posting and token scripts under `.github/opencode/`, and the reviewer skills under `.github/opencode/skills/`. The design comes from `Slow-Inc/OrionFX` (PRs #144, #148, #163) by way of xeno-skills.
 
@@ -63,7 +63,7 @@ Each job runs the shared OpenCode action:
 
 | Workflow | Trigger | Can | Cannot |
 |---|---|---|---|
-| `opencode-review.yml` | `pull_request` from same-repo branches, collaborator authors, non-draft, non-bot | Run the review skills and submit ONE review (`event: COMMENT`, `commit_id` = head SHA) with inline comments on diff lines (at most 15) | Approve, request changes, push, merge |
+| `opencode-review.yml` | `pull_request` from same-repo branches, collaborator/**contributor** authors (this repo's PR events report `author_association: CONTRIBUTOR` for the owner, which the workflow accepts with a documented local patch), non-draft, non-bot | Run the review skills and submit ONE review (`event: COMMENT`, `commit_id` = head SHA) with inline comments on diff lines (at most 15) | Approve, request changes, push, merge |
 | `opencode-ask.yml` | An issue or PR comment that starts with `/oc` or `/opencode` followed by a space, written by OWNER / MEMBER / COLLABORATOR | Read the repo and reply once | Change code |
 | `opencode-audit.yml` | `schedule` (weekly) and `workflow_dispatch` | Review the last week of `main` and check the ledger against the code; open ONE bilingual issue labelled `needs-triage` plus `ci`, or comment on the open one | Close or edit issues |
 | `opencode-triage.yml` | `issues: opened` by a trusted author | Read `docs/agents/triage-labels.md`, add one Component label and one triage role when the issue has none (never `wontfix`), and ask for a missing EN or TH part of the body | Close issues, edit the body |
@@ -91,7 +91,7 @@ The idle budget is the margin over one silent model turn. Free models are refuse
 
 ## Review gates — OpenCode merge gate
 
-This is the before-merge review policy. It supersedes any wording that calls the OpenCode review advisory only. **The gate is OFF in this PR**: `"requireOpenCodeReview": false` in `.claude/t4.json`, and it stays off until the first bot review has posted. Until then no review can post at all, so `/code-review` plus `/scrutinize` remain the agent's own work; once a review does post it is evidence, not a gate.
+This is the before-merge review policy. It supersedes any wording that calls the OpenCode review advisory only. **The gate is OFF in this PR**: `"requireOpenCodeReview": false` in `.claude/t4.json`. Reviews have posted (see the evidence in `docs/agents/opencode-setup.md`), but the gate stays off until a review at the **final head SHA** of the PR being merged is clean — until then a review is evidence, not a gate, and `/code-review` plus `/scrutinize` remain the agent's own work.
 
 **The hook is the real gate.** `t4-opencode-gate` runs on Bash, PowerShell and Monitor commands and on GitHub MCP merge tools. It is on when `"requireOpenCodeReview": true` is set in the working-tree `.claude/t4.json` **or** in the default branch's copy, which it reads with `gh api`. When the default branch has it on, that copy's settings win (bot login, `riskPaths`, round cap), so an uncommitted edit or an old worktree cannot switch it off. The config is read from the repo the merge **targets** (`--repo`, `-R`, a PR URL), not only the one the project directory resolves to. An HTTP 404 for that config means the gate is off there; every other read error denies.
 
@@ -216,7 +216,7 @@ T4-Gates: simplify=ran code-review=ran scrutinize=not-run security-review=n-a ve
 
 ## OpenCode (reviewer แบบอ่านอย่างเดียว)
 
-OpenCode เป็น **reviewer และผู้ช่วย** จาก model ตัวที่สองของ repo นี้ (issue #1) มัน **ไม่เปลี่ยนโค้ดเลย**: ไม่มี job ไหนถือ `contents: write` และไม่มีอะไร commit, push, เปิด PR หรือแก้ไฟล์ Claude คือ developer · review ยังโพสต์อะไรไม่ได้เลยตอนนี้ — OpenCode GitHub App, Console service account 2 ตัว และ repo variable 2 ตัว เป็นขั้นของ owner ใน `docs/agents/opencode-setup.md` และจนกว่าจะมีมัน workflow `opencode-*` จะ fail ตอนเริ่ม — เมื่อโพสต์ได้แล้วจึงเป็น **advisory** จนกว่าจะเปิด [merge gate](#review-gates--opencode-merge-gate)
+OpenCode เป็น **reviewer และผู้ช่วย** จาก model ตัวที่สองของ repo นี้ (issue #1) มัน **ไม่เปลี่ยนโค้ดเลย**: ไม่มี job ไหนถือ `contents: write` และไม่มีอะไร commit, push, เปิด PR หรือแก้ไฟล์ Claude คือ developer · review โพสต์บน repo นี้ได้แล้ว: GitHub App, Console service account 2 ตัว และ repo variable 2 ตัวมีอยู่จริง และ review จาก bot เคยโพสต์ที่ head SHA แล้ว (หลักฐานใน `docs/agents/opencode-setup.md`) · มันยังเป็น **advisory** จนกว่าจะเปิด [merge gate](#review-gates--opencode-merge-gate)
 
 layer นี้ถูกติดตั้งใน PR bootstrap: workflow อยู่ใต้ `.github/workflows/`, action ที่ใช้ร่วมกันคือ `.github/actions/opencode-run/action.yml`, script สำหรับ post และ token อยู่ใต้ `.github/opencode/` และ reviewer skill อยู่ใต้ `.github/opencode/skills/` การออกแบบมาจาก `Slow-Inc/OrionFX` (PR #144, #148, #163) ผ่าน xeno-skills
 
@@ -231,7 +231,7 @@ layer นี้ถูกติดตั้งใน PR bootstrap: workflow อ�
 
 | Workflow | Trigger | ทำได้ | ทำไม่ได้ |
 |---|---|---|---|
-| `opencode-review.yml` | `pull_request` จาก branch ใน repo เดียวกัน ผู้เขียนเป็น collaborator ไม่ใช่ draft ไม่ใช่ bot | รัน review skill แล้วส่ง review หนึ่งครั้ง (`event: COMMENT`, `commit_id` = head SHA) พร้อม inline comment บนบรรทัดของ diff (ไม่เกิน 15) | approve, request changes, push, merge |
+| `opencode-review.yml` | `pull_request` จาก branch ใน repo เดียวกัน ผู้เขียนเป็น collaborator/**contributor** (event ของ PR ใน repo นี้รายงาน `author_association: CONTRIBUTOR` ให้ owner และ workflow รับค่านี้ด้วย local patch ที่บันทึกไว้) ไม่ใช่ draft ไม่ใช่ bot | รัน review skill แล้วส่ง review หนึ่งครั้ง (`event: COMMENT`, `commit_id` = head SHA) พร้อม inline comment บนบรรทัดของ diff (ไม่เกิน 15) | approve, request changes, push, merge |
 | `opencode-ask.yml` | comment บน issue หรือ PR ที่ขึ้นต้นด้วย `/oc` หรือ `/opencode` ตามด้วยช่องว่าง โดย OWNER / MEMBER / COLLABORATOR | อ่าน repo แล้วตอบหนึ่งครั้ง | เปลี่ยนโค้ด |
 | `opencode-audit.yml` | `schedule` (รายสัปดาห์) และ `workflow_dispatch` | review งานหนึ่งสัปดาห์ล่าสุดของ `main` และตรวจ ledger เทียบกับโค้ด เปิด issue สองภาษาหนึ่งตัวที่ติด `needs-triage` บวก `ci` หรือ comment บนตัวที่เปิดอยู่ | ปิดหรือแก้ issue |
 | `opencode-triage.yml` | `issues: opened` โดยผู้เขียนที่ไว้ใจได้ | อ่าน `docs/agents/triage-labels.md` ใส่ Component label หนึ่งตัวและ triage role หนึ่งตัวเมื่อ issue ยังไม่มี (ไม่ใส่ `wontfix`) และขอส่วน EN หรือ TH ของ body ที่ขาด | ปิด issue, แก้ body |
@@ -259,7 +259,7 @@ idle budget คือระยะเผื่อเหนือ model turn ห�
 
 ## Review gates — ด่านก่อน merge ของ OpenCode
 
-หัวข้อนี้คือ policy การ review ก่อน merge และมีผลเหนือข้อความใดที่บอกว่า review ของ OpenCode เป็นแค่คำแนะนำ **gate ปิดอยู่ใน PR นี้**: `"requireOpenCodeReview": false` ใน `.claude/t4.json` และจะปิดไปจนกว่า review ของ bot จะโพสต์ครั้งแรก ระหว่างนี้ review เป็นแค่ evidence และ `/code-review` กับ `/scrutinize` ยังเป็นงานที่ agent ต้องทำเอง
+หัวข้อนี้คือ policy การ review ก่อน merge และมีผลเหนือข้อความใดที่บอกว่า review ของ OpenCode เป็นแค่คำแนะนำ **gate ปิดอยู่ใน PR นี้**: `"requireOpenCodeReview": false` ใน `.claude/t4.json` · review โพสต์แล้ว (หลักฐานอยู่ใน `docs/agents/opencode-setup.md`) แต่ gate ยังปิดจนกว่า review ที่ **head SHA สุดท้าย** ของ PR ที่จะ merge จะสะอาด — ระหว่างนี้ review เป็นแค่ evidence และ `/code-review` กับ `/scrutinize` ยังเป็นงานที่ agent ต้องทำเอง
 
 **ด่านจริงคือ hook** `t4-opencode-gate` ทำงานกับคำสั่งของ Bash, PowerShell และ Monitor และกับ tool merge ของ GitHub MCP มันเปิดเมื่อ `"requireOpenCodeReview": true` อยู่ใน `.claude/t4.json` ของ working tree **หรือ** ในสำเนาของ default branch ซึ่ง hook อ่านด้วย `gh api` ถ้า default branch เปิดไว้ ค่าในสำเนานั้นชนะ (bot login, `riskPaths`, เพดานรอบ) การแก้ที่ยังไม่ commit หรือ worktree เก่าจึงปิดมันไม่ได้ config อ่านจาก repo ที่ merge **เข้าไป** (`--repo`, `-R`, URL ของ PR) ไม่ใช่แค่ repo ที่ project directory ชี้อยู่ HTTP 404 ตอนอ่าน config นั้นแปลว่า gate ปิดอยู่ที่ repo นั้น error ตอนอ่านแบบอื่นทั้งหมดจะปฏิเสธ
 

@@ -7,6 +7,90 @@
 
 ---
 
+## OpenCode reviewer ทำงานจริงครั้งแรก + CI patches (2026-12-10, PR #5, issue #2)
+
+**หลักฐาน:** `opencode-agent[bot]` โพสต์ review ที่ `86e81cc13e6178a008ef3ce46238ec6782c3f6fd`
+(head SHA ของ PR #5 ในขณะที่ review) เมื่อ `2026-12-10T00:44:37Z` สถานะ `COMMENTED` ปิดท้าย
+`Verdict: 1 blocker, 18 major` · job `review` สำเร็จ — run `48441582113` ·
+ตรวจด้วย `gh api repos/Slow-Inc/Team-Knowledge/pulls/5/reviews` แล้ว
+
+**ทำไมต้องมี local patch:** event `pull_request` ของ repo นี้รายงาน
+`author_association: CONTRIBUTOR` ให้ owner (measure ด้วย debug job ชั่วคราว — run `48441288056`,
+`cond2=false`) ทั้งที่ org membership เป็น admin · upstream workflow จึง skip job `review` ทุก PR
+→ patch `.github/workflows/opencode-review.yml` ให้รับ `CONTRIBUTOR` เพิ่ม โดยยังบังคับ
+same-repo PR และ non-draft/non-bot · นี่เป็นไฟล์เดียวใน bundle ที่ต่างจาก `xeno-skills`;
+`setup-opencode.sh --force` จะทับ จึงต้อง upstream เปลี่ยนนี้ (แถวใน ledger Track 2)
+
+**Dependabot:** `guards` เคยแดงบน Dependabot PR เพราะ PR ที่ bot สร้างฝั่ง server ไม่มี issue
+reference และไม่มี `T4-Gates:` trailer · เปลี่ยนเป็น job รันเสมอและมี step exemption ที่เช็ค
+`github.event.pull_request.user.login == 'dependabot[bot]'` เพื่อให้ required check รายงาน
+**success จริง** ไม่ใช่ job ที่ถูก skip ซึ่งผลต่อ branch protection ต้องเดา
+
+**ตรวจ:** review รอบนี้จับ 1 blocker + 18 major (ส่วนใหญ่คือ PR body อ้าง diff เป็น `*.md` อย่างเดียว
+ทั้งที่แตะ workflow, คำอ้าง byte-identical ที่เก่าไปแล้ว, และ Area ของ ADR สองค่า) — แก้ทั้งหมดใน
+PR #5 แล้ว; รอบ review ถัดไปคือหลักฐานว่า loop ปิด
+
+**รอบสอง:** review ที่ `b20381d` (head หลังแก้ finding) ปิดท้าย `Verdict: 0 blocker, 7 major` — run `48442710493` attempt 2
+(attempt 1 จบด้วย `OpenCode stalled (no progress for 4 min)` และโพสต์ notice แทน review; re-run ผ่าน)
+· finding รอบสองเป็น state record ที่เก่าไปหลัง review แรกโพสต์จริง ซึ่งแก้ใน commit ถัดมา
+
+**ทำไมไม่แก้ association ให้เป็น MEMBER:** `author_association` ของ event ยังรายงาน `CONTRIBUTOR` แม้ org membership
+เป็น admin (debug run `48441288056`); ไม่มี setting ที่บังคับให้เป็น `OWNER`/`MEMBER` ได้จากฝั่ง repo
+จึงต้องคง local patch ไว้จน upstream รับ
+
+**Next:** หลัง merge ตรวจว่า Dependabot PR ได้ `guards` เขียว · upstream patch ไป `xeno-skills`
+
+## T4 operating layer ขึ้น `main` แล้ว — hooks, guards, CI, memory และ OpenCode bundle (2026-12-10, `t4-project-bootstrap` + `xeno-skills@feat/440-bootstrap-opencode`, PR #3, issue #1)
+
+**Goal:** ให้ repository นี้มี operating layer ของทีม T4 ครบตามระดับ Seed — กฎที่ session ใหม่
+อ่านได้, ความจำถาวร, และ gate จริงระหว่างการเปลี่ยนแปลงกับ `main` — พร้อม OpenCode reviewer bundle
+ที่คัดลอกมาจาก `xeno-skills` branch `feat/440-bootstrap-opencode` แบบตรงทุกไบต์
+
+**Shipped (PR #3, squash merge `33a6968`):**
+
+- `.claude/` — marker `t4.json`, hook script มาตรฐาน + `run-hook.cmd`, การลงทะเบียนใน `settings.json`;
+  `verify` ตั้งเป็น `bun install --frozen-lockfile --silent && bun run docs:lint` เพราะ `t4-gate`
+  รันมันใน worktree ที่เพิ่งสร้างและไม่มี `node_modules`
+- `.githooks/` — `pre-push` + `check-issue-ref` / `check-tree-budget` / `check-gate-ledger`
+- `.github/workflows/t4-verify.yml` — job `docs` (markdown lint) และ `guards` (issue ref + gate ledger)
+- `.github/opencode/`, `.github/actions/opencode-run/`, `opencode-*.yml` 5 ไฟล์, reviewer skill 8 ตัว
+  — 21/21 ไฟล์ SHA-256 ตรงกับ bundle ต้นทาง; `requireOpenCodeReview: false`
+- memory layer (`docs/OPEN-WORK-LEDGER.md`, `DONE.md` นี้, `Obsidian-Team-Knowledge/`), tracker docs
+  `docs/agents/**`, `docs/adr/`, `CLAUDE.md`, `README.md` + `README.en.md`
+
+**Validation (คำสั่งที่รันจริงใน session เดียวกัน):**
+
+- `bun run verify` → lint 22 ไฟล์ **0 error**
+- รัน `verify` ใน `git worktree add --detach` ของ HEAD (จำลองสิ่งที่ `t4-gate` ทำ) → **exit 0**
+- `sh .githooks/check-issue-ref`, `check-gate-ledger`, `check-tree-budget` → **exit 0 ทั้งสาม**;
+  `check-gate-ledger` ถูกพิสูจน์ว่าตก (exit 1) ก่อนมี `T4-Gates:` trailer
+- CI บน PR #3: `docs` **pass**, `guards` **pass**
+- required checks: ruleset `T4 main gate` (`id 29153481`) + classic branch protection
+  (contexts `["docs","guards"]`, strict, force-push/deletion ปิด) — บันทึกเหตุผลใน
+  `docs/adr/0001-required-checks-mechanism.md`
+- secret scan และ placeholder scan: ไม่พบ; config JSON/YAML 12 ไฟล์ parse ผ่านทั้งหมด
+
+**Next:** review แรกจาก OpenCode (entry ถัดไป) แล้วจึงพลิก `requireOpenCodeReview`
+
+## OpenCode external setup คืบหน้า — Console service accounts และ repo variables (2026-12-10, issue #2)
+
+**Goal:** ทำให้ OpenCode reviewer โพสต์ review ได้จริงและเปิด merge gate ได้
+
+**ทำแล้ว (ผ่าน browser ของ owner, ด้วยคำสั่งของ owner):**
+
+- OpenCode Console service account 2 ตัว: `Team-Knowledge PR Review` (Runs from **Pull requests**)
+  และ `Team-Knowledge Automation` (Runs from branch `main`) — ทั้งคู่ผูกกับ repo id `1490569026`
+  และ permission **Models · Request**
+- repo variable 2 ตัว: `OPENCODE_PR_CLIENT_ID`, `OPENCODE_AUTOMATION_CLIENT_ID`
+  (ค่าเป็น credential ID `sk_…` ไม่ใช่ secret และไม่ถูกเขียนลง repo)
+- หลักฐาน: `gh variable list --repo Slow-Inc/Team-Knowledge` แสดงทั้งสองตัวพร้อม timestamp
+
+**สถานะ ณ ตอนเขียน entry นี้:** ยังไม่มี review; ต่อมา entry ถัดไปขึ้นไปบันทึกว่า review โพสต์แล้วสองรอบ
+(`86e81cc` = 1 blocker/18 major, `b20381d` = 0 blocker/7 major) · `requireOpenCodeReview` ยังเป็น `false`
+
+**Next:** เปิด PR ถัดไปแล้วรอ review; ถ้า `opencode-review` ยัง start ไม่ได้ ให้ owner ผ่าน sudo
+แล้วเลือก repo นี้ใน *Only select repositories* ตาม `docs/agents/opencode-setup.md`
+
 ## T4 memory layer — open-work ledger, ship log และ memory vault (2026-12-10, `t4-agent-memory` + `t4-bro`, branch `chore/1-t4-bootstrap-opencode`, issue #1)
 
 **Goal:** ให้ repository นี้มีความจำถาวรที่ repo ซึ่ง agent เป็นคนทำงานหลักต้องมีตั้งแต่วันแรก
