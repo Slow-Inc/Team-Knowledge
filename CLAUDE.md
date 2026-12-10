@@ -125,6 +125,6 @@ single-context: glossary อยู่ `docs/agents/domain.md`, ADR อยู่ 
 
 - **Tier: Seed** — memory layer มาก่อน, `CONTEXT.md` / `PRODUCT.md` / `UBIQUITOUS_LANGUAGE.md` สร้างเมื่อมีคำหรือการตัดสินใจจริง
 - **CI ต้องทำงานจริง** — วันนี้คือ `docs` (markdown lint) + `guards`; สี่ check ของโค้ดจะเพิ่มเมื่อมี package แรก
-- **OpenCode reviewer ทำงานแล้ว** (#2) — Console service account 2 ตัว, repo variable 2 ตัว และ GitHub App พร้อม; review จาก `opencode-agent[bot]` โพสต์จริงแล้ว (รอบแรก 1 blocker/18 major, รอบสอง 0 blocker/7 major) · ที่เหลือคือ review ที่สะอาดบน head สุดท้าย แล้วพลิก `requireOpenCodeReview` ใน PR ของมันเอง · ระวัง `OpenCode stalled` จาก watchdog ซึ่งโพสต์ notice แทน review (ดู `docs/agents/opencode-setup.md`)
+- **OpenCode reviewer ทำงานแล้ว** (#2) — Console service account 2 ตัว, repo variable 2 ตัว และ GitHub App พร้อม; review จาก `opencode-agent[bot]` โพสต์จริงและมีรอบที่สะอาดแล้ว (ลำดับรอบและ run id อยู่ใน `DONE.md`) · ที่เหลือคือพลิก `requireOpenCodeReview` ใน PR ของมันเอง · ระวัง `OpenCode stalled` จาก watchdog ซึ่งโพสต์ notice แทน review (ดู `docs/agents/opencode-setup.md`)
 - **Bundled markdown ของ OpenCode ถูกยกเว้นจาก lint** เพราะต้อง byte-identical กับ upstream
 - **Skill ใน harness (ไม่ใช่ของ repo)** — superpowers ติดตั้งแล้ว และ `to-prd` / `to-issues` / `setup-matt-pocock-skills` ถูกเปิดให้ model เรียกได้ในเครื่องนี้ (upstream ตั้ง `disable-model-invocation: true` ไว้) สถานะนี้ไม่ติดไปกับ repo
