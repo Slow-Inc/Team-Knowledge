@@ -88,7 +88,7 @@ DONE.md                   # ship log
 | `.claude/hooks/` (PreToolUse) | `gh pr create` ที่ไม่อ้าง issue · git อันตราย (`reset --hard`, force-push, `clean -f`, `branch -D`) · ก่อน `gh pr merge` รัน `verify` เอง · `t4-opencode-gate` (ปิดอยู่) | เฉพาะ Claude Code และเฉพาะคำสั่งที่ hook เห็นเป็น tool call |
 | `.githooks/pre-push` | issue reference · tree budget (25 tracked / 50 untracked) · `T4-Gates:` trailer ครบ 5 gate · `wip/*` เป็น escape hatch | ทุก agent และทุกคนบน clone นี้ — แต่เป็น opt-in ต่อ clone (`core.hooksPath`) |
 | CI required checks บน `main` | `docs` (markdown lint) + `guards` (issue reference + gate ledger) | ทุกคน รวมถึงคน merge บนเว็บ — ruleset `T4 main gate` (`id 29153481`) + classic branch protection: ห้าม push ตรง, force-push, ลบ branch · เหตุผลที่ใช้สองชั้นอยู่ใน ADR 0001 |
-| OpenCode reviewer | review จากโมเดลที่สองบนทุก PR + merge gate | **ติดตั้งแล้วแต่สวิตช์ปิด** (`requireOpenCodeReview: false`) จนกว่าจะมี review จริงที่ head SHA |
+| OpenCode reviewer | review จากโมเดลที่สองบนทุก PR + merge gate | review โพสต์จริงแล้ว (advisory) · **สวิตช์ gate ปิด** (`requireOpenCodeReview: false`) จนกว่า review ที่ head สุดท้ายของ PR นั้นจะสะอาด |
 | ไม่ได้บังคับด้วยเครื่อง | TDD order · ความลึกของการ review · คุณภาพการแปลไทย | วินัยของ agent |
 
 ## ภาษา

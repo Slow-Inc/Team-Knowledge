@@ -113,7 +113,7 @@ gh variable set OPENCODE_AUTOMATION_CLIENT_ID --repo Slow-Inc/Team-Knowledge --b
 | GitHub App | ติดตั้งและครอบ repo นี้แล้ว — พิสูจน์ทางอ้อมแต่ชัดเจน: review ที่โพสต์ในชื่อ `opencode-agent[bot]` สร้างได้ด้วย installation token ของ App เท่านั้น (run `48441582113`) |
 | Console service account | สร้างแล้ว 2026-12-10: `Team-Knowledge PR Review` (Runs from **Pull requests**) และ `Team-Knowledge Automation` (Runs from branch `main`) ผูกกับ repo id `1490569026` ทั้งคู่, permissions **Models · Request** |
 | `OPENCODE_PR_CLIENT_ID` / `OPENCODE_AUTOMATION_CLIENT_ID` | ตั้งแล้ว 2026-12-10 (`gh variable list` แสดงค่า `sk_…` ทั้งคู่ เป็น credential ID ไม่ใช่ secret และไม่ได้เขียนลง repo) |
-| review แรกจาก `opencode-agent[bot]` | **ยังไม่ได้พิสูจน์** — ต้องมี PR ใหม่หลัง App ครอบ repo นี้และ workflow start ได้ |
+| review แรกจาก `opencode-agent[bot]` | **โพสต์แล้ว**: `86e81cc` ใน run `48441582113` (`Verdict: 1 blocker, 18 major`) และรอบสองที่ `b20381d` ใน run `48442710493` (`0 blocker, 7 major`) · run ยังจบด้วย `OpenCode stalled` และโพสต์ notice "unavailable" แทน review ได้ — วิธีแก้คือ re-run job |
 
 workflow `opencode-*` **ไม่ใช่** required check run ที่ stall หรือ unavailable จึงไม่บล็อก merge · เหลือขั้นเดียวคือ (5): พลิก `requireOpenCodeReview` ใน PR ของมันเอง หลัง review ที่ head สุดท้ายของ PR นั้นสะอาด
 

@@ -91,7 +91,7 @@ The idle budget is the margin over one silent model turn. Free models are refuse
 
 ## Review gates — OpenCode merge gate
 
-This is the before-merge review policy. It supersedes any wording that calls the OpenCode review advisory only. **The gate is OFF in this PR**: `"requireOpenCodeReview": false` in `.claude/t4.json`, and it stays off until the first bot review has posted. Until then no review can post at all, so `/code-review` plus `/scrutinize` remain the agent's own work; once a review does post it is evidence, not a gate.
+This is the before-merge review policy. It supersedes any wording that calls the OpenCode review advisory only. **The gate is OFF in this PR**: `"requireOpenCodeReview": false` in `.claude/t4.json`. Reviews have posted (see the evidence in `docs/agents/opencode-setup.md`), but the gate stays off until a review at the **final head SHA** of the PR being merged is clean — until then a review is evidence, not a gate, and `/code-review` plus `/scrutinize` remain the agent's own work.
 
 **The hook is the real gate.** `t4-opencode-gate` runs on Bash, PowerShell and Monitor commands and on GitHub MCP merge tools. It is on when `"requireOpenCodeReview": true` is set in the working-tree `.claude/t4.json` **or** in the default branch's copy, which it reads with `gh api`. When the default branch has it on, that copy's settings win (bot login, `riskPaths`, round cap), so an uncommitted edit or an old worktree cannot switch it off. The config is read from the repo the merge **targets** (`--repo`, `-R`, a PR URL), not only the one the project directory resolves to. An HTTP 404 for that config means the gate is off there; every other read error denies.
 
@@ -259,7 +259,7 @@ idle budget คือระยะเผื่อเหนือ model turn ห�
 
 ## Review gates — ด่านก่อน merge ของ OpenCode
 
-หัวข้อนี้คือ policy การ review ก่อน merge และมีผลเหนือข้อความใดที่บอกว่า review ของ OpenCode เป็นแค่คำแนะนำ **gate ปิดอยู่ใน PR นี้**: `"requireOpenCodeReview": false` ใน `.claude/t4.json` และจะปิดไปจนกว่า review ของ bot จะโพสต์ครั้งแรก ระหว่างนี้ review เป็นแค่ evidence และ `/code-review` กับ `/scrutinize` ยังเป็นงานที่ agent ต้องทำเอง
+หัวข้อนี้คือ policy การ review ก่อน merge และมีผลเหนือข้อความใดที่บอกว่า review ของ OpenCode เป็นแค่คำแนะนำ **gate ปิดอยู่ใน PR นี้**: `"requireOpenCodeReview": false` ใน `.claude/t4.json` · review โพสต์แล้ว (หลักฐานอยู่ใน `docs/agents/opencode-setup.md`) แต่ gate ยังปิดจนกว่า review ที่ **head SHA สุดท้าย** ของ PR ที่จะ merge จะสะอาด — ระหว่างนี้ review เป็นแค่ evidence และ `/code-review` กับ `/scrutinize` ยังเป็นงานที่ agent ต้องทำเอง
 
 **ด่านจริงคือ hook** `t4-opencode-gate` ทำงานกับคำสั่งของ Bash, PowerShell และ Monitor และกับ tool merge ของ GitHub MCP มันเปิดเมื่อ `"requireOpenCodeReview": true` อยู่ใน `.claude/t4.json` ของ working tree **หรือ** ในสำเนาของ default branch ซึ่ง hook อ่านด้วย `gh api` ถ้า default branch เปิดไว้ ค่าในสำเนานั้นชนะ (bot login, `riskPaths`, เพดานรอบ) การแก้ที่ยังไม่ commit หรือ worktree เก่าจึงปิดมันไม่ได้ config อ่านจาก repo ที่ merge **เข้าไป** (`--repo`, `-R`, URL ของ PR) ไม่ใช่แค่ repo ที่ project directory ชี้อยู่ HTTP 404 ตอนอ่าน config นั้นแปลว่า gate ปิดอยู่ที่ repo นั้น error ตอนอ่านแบบอื่นทั้งหมดจะปฏิเสธ
 
