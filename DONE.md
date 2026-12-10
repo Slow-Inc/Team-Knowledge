@@ -7,6 +7,57 @@
 
 ---
 
+## T4 operating layer ขึ้น `main` แล้ว — hooks, guards, CI, memory และ OpenCode bundle (2026-12-10, `t4-project-bootstrap` + `xeno-skills@feat/440-bootstrap-opencode`, PR #3, issue #1)
+
+**Goal:** ให้ repository นี้มี operating layer ของทีม T4 ครบตามระดับ Seed — กฎที่ session ใหม่
+อ่านได้, ความจำถาวร, และ gate จริงระหว่างการเปลี่ยนแปลงกับ `main` — พร้อม OpenCode reviewer bundle
+ที่คัดลอกมาจาก `xeno-skills` branch `feat/440-bootstrap-opencode` แบบตรงทุกไบต์
+
+**Shipped (PR #3, squash merge `33a6968`):**
+
+- `.claude/` — marker `t4.json`, hook script มาตรฐาน + `run-hook.cmd`, การลงทะเบียนใน `settings.json`;
+  `verify` ตั้งเป็น `bun install --frozen-lockfile --silent && bun run docs:lint` เพราะ `t4-gate`
+  รันมันใน worktree ที่เพิ่งสร้างและไม่มี `node_modules`
+- `.githooks/` — `pre-push` + `check-issue-ref` / `check-tree-budget` / `check-gate-ledger`
+- `.github/workflows/t4-verify.yml` — job `docs` (markdown lint) และ `guards` (issue ref + gate ledger)
+- `.github/opencode/`, `.github/actions/opencode-run/`, `opencode-*.yml` 5 ไฟล์, reviewer skill 8 ตัว
+  — 21/21 ไฟล์ SHA-256 ตรงกับ bundle ต้นทาง; `requireOpenCodeReview: false`
+- memory layer (`docs/OPEN-WORK-LEDGER.md`, `DONE.md` นี้, `Obsidian-Team-Knowledge/`), tracker docs
+  `docs/agents/**`, `docs/adr/`, `CLAUDE.md`, `README.md` + `README.en.md`
+
+**Validation (คำสั่งที่รันจริงใน session เดียวกัน):**
+
+- `bun run verify` → lint 22 ไฟล์ **0 error**
+- รัน `verify` ใน `git worktree add --detach` ของ HEAD (จำลองสิ่งที่ `t4-gate` ทำ) → **exit 0**
+- `sh .githooks/check-issue-ref`, `check-gate-ledger`, `check-tree-budget` → **exit 0 ทั้งสาม**;
+  `check-gate-ledger` ถูกพิสูจน์ว่าตก (exit 1) ก่อนมี `T4-Gates:` trailer
+- CI บน PR #3: `docs` **pass**, `guards` **pass**
+- required checks: ruleset `T4 main gate` (`id 29153481`) + classic branch protection
+  (contexts `["docs","guards"]`, strict, force-push/deletion ปิด) — บันทึกเหตุผลใน
+  `docs/adr/0001-required-checks-mechanism.md`
+- secret scan และ placeholder scan: ไม่พบ; config JSON/YAML 12 ไฟล์ parse ผ่านทั้งหมด
+
+**Next:** review แรกจาก OpenCode (entry ถัดไป) แล้วจึงพลิก `requireOpenCodeReview`
+
+## OpenCode external setup คืบหน้า — Console service accounts และ repo variables (2026-12-10, issue #2)
+
+**Goal:** ทำให้ OpenCode reviewer โพสต์ review ได้จริงและเปิด merge gate ได้
+
+**ทำแล้ว (ผ่าน browser ของ owner, ด้วยคำสั่งของ owner):**
+
+- OpenCode Console service account 2 ตัว: `Team-Knowledge PR Review` (Runs from **Pull requests**)
+  และ `Team-Knowledge Automation` (Runs from branch `main`) — ทั้งคู่ผูกกับ repo id `1490569026`
+  และ permission **Models · Request**
+- repo variable 2 ตัว: `OPENCODE_PR_CLIENT_ID`, `OPENCODE_AUTOMATION_CLIENT_ID`
+  (ค่าเป็น credential ID `sk_…` ไม่ใช่ secret และไม่ถูกเขียนลง repo)
+- หลักฐาน: `gh variable list --repo Slow-Inc/Team-Knowledge` แสดงทั้งสองตัวพร้อม timestamp
+
+**ยังไม่พิสูจน์:** GitHub App ครอบ repo นี้หรือไม่ และยังไม่มี review จาก `opencode-agent[bot]`
+ที่ head SHA ใด ๆ · `requireOpenCodeReview` ยังเป็น `false` — ห้ามพลิกก่อนมีหลักฐาน
+
+**Next:** เปิด PR ถัดไปแล้วรอ review; ถ้า `opencode-review` ยัง start ไม่ได้ ให้ owner ผ่าน sudo
+แล้วเลือก repo นี้ใน *Only select repositories* ตาม `docs/agents/opencode-setup.md`
+
 ## T4 memory layer — open-work ledger, ship log และ memory vault (2026-12-10, `t4-agent-memory` + `t4-bro`, branch `chore/1-t4-bootstrap-opencode`, issue #1)
 
 **Goal:** ให้ repository นี้มีความจำถาวรที่ repo ซึ่ง agent เป็นคนทำงานหลักต้องมีตั้งแต่วันแรก

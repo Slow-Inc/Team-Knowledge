@@ -87,7 +87,7 @@ DONE.md                   # ship log
 |---|---|---|
 | `.claude/hooks/` (PreToolUse) | `gh pr create` ที่ไม่อ้าง issue · git อันตราย (`reset --hard`, force-push, `clean -f`, `branch -D`) · ก่อน `gh pr merge` รัน `verify` เอง · `t4-opencode-gate` (ปิดอยู่) | เฉพาะ Claude Code และเฉพาะคำสั่งที่ hook เห็นเป็น tool call |
 | `.githooks/pre-push` | issue reference · tree budget (25 tracked / 50 untracked) · `T4-Gates:` trailer ครบ 5 gate · `wip/*` เป็น escape hatch | ทุก agent และทุกคนบน clone นี้ — แต่เป็น opt-in ต่อ clone (`core.hooksPath`) |
-| CI required checks บน `main` | `docs` (markdown lint) + `guards` (issue reference + gate ledger) | ทุกคน รวมถึงคน merge บนเว็บ — ruleset สร้างใน PR นี้หลัง check เขียวครั้งแรก: ห้าม push ตรง, force-push, ลบ branch |
+| CI required checks บน `main` | `docs` (markdown lint) + `guards` (issue reference + gate ledger) | ทุกคน รวมถึงคน merge บนเว็บ — ruleset `T4 main gate` (`id 29153481`) + classic branch protection: ห้าม push ตรง, force-push, ลบ branch · เหตุผลที่ใช้สองชั้นอยู่ใน ADR 0001 |
 | OpenCode reviewer | review จากโมเดลที่สองบนทุก PR + merge gate | **ติดตั้งแล้วแต่สวิตช์ปิด** (`requireOpenCodeReview: false`) จนกว่าจะมี review จริงที่ head SHA |
 | ไม่ได้บังคับด้วยเครื่อง | TDD order · ความลึกของการ review · คุณภาพการแปลไทย | วินัยของ agent |
 
@@ -125,6 +125,6 @@ single-context: glossary อยู่ `docs/agents/domain.md`, ADR อยู่ 
 
 - **Tier: Seed** — memory layer มาก่อน, `CONTEXT.md` / `PRODUCT.md` / `UBIQUITOUS_LANGUAGE.md` สร้างเมื่อมีคำหรือการตัดสินใจจริง
 - **CI ต้องทำงานจริง** — วันนี้คือ `docs` (markdown lint) + `guards`; สี่ check ของโค้ดจะเพิ่มเมื่อมี package แรก
-- **OpenCode ขั้นภายนอกยังค้าง** — ติดตั้ง GitHub App, สร้าง Console service account 2 ตัว, ตั้ง repo variable 2 ตัว; ต้องใช้ browser ของ developer (ดู `Obsidian-Team-Knowledge/reference-opencode-setup.md`)
+- **OpenCode ขั้นภายนอกคืบหน้าแล้ว** (#2) — Console service account 2 ตัวและ repo variable 2 ตัวตั้งเสร็จเมื่อ 2026-12-10; เหลือยืนยันว่า GitHub App ครอบ repo นี้ และรอ review แรกจาก `opencode-agent[bot]` ก่อนพลิก `requireOpenCodeReview` (ดู `docs/agents/opencode-setup.md`)
 - **Bundled markdown ของ OpenCode ถูกยกเว้นจาก lint** เพราะต้อง byte-identical กับ upstream
 - **Skill ใน harness (ไม่ใช่ของ repo)** — superpowers ติดตั้งแล้ว และ `to-prd` / `to-issues` / `setup-matt-pocock-skills` ถูกเปิดให้ model เรียกได้ในเครื่องนี้ (upstream ตั้ง `disable-model-invocation: true` ไว้) สถานะนี้ไม่ติดไปกับ repo

@@ -13,11 +13,12 @@ record พวกนี้พูดถึง **repository นี้**: ตัว 
 
 ## Index (ดัชนี)
 
-ยังไม่มี ADR ที่บันทึกไว้ · ตารางข้างล่างคือ index ที่ ADR ทุกตัวในอนาคตจะเพิ่มแถวเข้าไป; มันอยู่
-แค่หัวตารางจนกว่าจะมี decision จริงลง · อย่าเพิ่มแถวให้ decision ที่ยังไม่ได้ตัดสิน
+ตารางข้างล่างคือ index ของ ADR ที่บันทึกไว้จริง · เพิ่มแถวเมื่อ decision ถูกบันทึกแล้วเท่านั้น
+อย่าเพิ่มแถวให้ decision ที่ยังไม่ได้ตัดสิน
 
 | # | Title | Area | Status |
 |---|-------|------|--------|
+| [0001](0001-required-checks-mechanism.md) | บังคับ required checks บน `main` ด้วย classic branch protection เสริม ruleset | Infra / Process | `Accepted (2026-12-10) — implemented` |
 
 <!-- Format example only — NOT a recorded decision, do not treat as history.
      แถวมีหน้าตาแบบนี้:
