@@ -7,6 +7,23 @@
 
 ---
 
+## PR #5 merge + Dependabot guards verification (2026-12-10, issue #2)
+
+**Shipped (PR #5, squash merge `d6999e2`):** การบันทึกสถานะหลัง bootstrap merge, local patch ให้ reviewer รับ
+`CONTRIBUTOR`, และ Dependabot exemption ใน job `guards` · review จาก `opencode-agent[bot]` ไล่จาก
+1 blocker/18 major → 0 blocker/7 major → 0 blocker/9 major → **0 blocker/0 major** ที่ `7fad0ab`
+(review thread 27 อัน reply + resolve ครบก่อน merge; branch protection บังคับ conversation resolution จริง)
+
+**Dependabot verified:** หลัง merge สั่ง `@dependabot rebase` ที่ PR #4 → head `364dc73b` →
+`docs` pass, `guards` pass (run `48451192590`) · exemption step ทำงานตามที่ออกแบบ และ `docs` ยังรันบน
+Dependabot PR
+
+**Known reliability gap:** reviewer อาจจบด้วย `OpenCode stalled` แล้วโพสต์ notice แทน review (เกิด 2 ครั้ง
+ในรอบนี้; re-run ผ่าน) — ไม่บล็อก merge เพราะ `opencode-*` ไม่ใช่ required check
+
+**Next:** พลิก `requireOpenCodeReview: true` ใน `.claude/t4.json` ใน PR ของมันเอง (ต้องมี review
+0 blocker/0 major ที่ head ของ PR นั้น)
+
 ## OpenCode reviewer ทำงานจริงครั้งแรก + CI patches (2026-12-10, PR #5, issue #2)
 
 **หลักฐาน:** `opencode-agent[bot]` โพสต์ review ที่ `86e81cc13e6178a008ef3ce46238ec6782c3f6fd`
