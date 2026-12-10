@@ -60,8 +60,8 @@ jobs:
         run: git fetch --no-tags origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
       - name: Dependabot exemption
         # Server-created PRs carry no issue reference and no gate trailer. The job
-        # still runs so the required `guards` context reports a real success rather
-        # than a skipped job whose effect on branch protection would be an assumption.
+        # already runs (checkout + base fetch) either way; this step exists so the log
+        # says why the two guard steps below are skipped instead of leaving silence.
         if: env.IS_DEPENDABOT == 'true'
         run: echo "Dependabot PR — issue-ref and gate-ledger are exempt by nature."
       - name: check-issue-ref

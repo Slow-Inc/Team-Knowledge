@@ -45,12 +45,12 @@ gh variable set OPENCODE_AUTOMATION_CLIENT_ID --repo Slow-Inc/Team-Knowledge --b
 | Reviewer files (`.github/opencode/`, `.github/actions/opencode-run/`, `.github/workflows/opencode-*.yml`) | installed by this PR, byte-identical to the `xeno-skills` bundle **except one documented local patch**: `.github/workflows/opencode-review.yml` also accepts `author_association: CONTRIBUTOR`, because that is what this repo's PR events report for the owner (debug run `48441288056`). Re-running `setup-opencode.sh --force` would overwrite it — upstreaming the change is tracked in the ledger |
 | `.github/opencode/config.json` | written: `components` = `ci`, `docs`; security-review paths cover `.github/`, `.claude/`, `.githooks/`, `.env*` |
 | `.claude/t4.json` | `requireOpenCodeReview: false`, `opencodeBotLogin: opencode-agent[bot]`, `opencodeMaxRounds: 5`, `riskPaths` set |
-| GitHub App | installed on the `Slow-Inc` org already (the app page shows *Configure*); **not confirmed** that this repository is in the selected set |
+| GitHub App | installed and covering this repository — proven indirectly but conclusively: a review posted as `opencode-agent[bot]` can only be created with the App's installation token (run `48441582113`) |
 | Console service accounts | created 2026-12-10: `Team-Knowledge PR Review` (Runs from **Pull requests**) and `Team-Knowledge Automation` (Runs from branch `main`), both pinned to repo id `1490569026`, permissions **Models · Request** |
 | `OPENCODE_PR_CLIENT_ID` / `OPENCODE_AUTOMATION_CLIENT_ID` | set 2026-12-10 (`gh variable list` shows both `sk_…` values; they are credential IDs, not secrets, and are not written into the repo) |
-| First review by `opencode-agent[bot]` | **not proven** — needs a new PR after the App covers this repo and the workflow can start |
+| First review by `opencode-agent[bot]` | **posted**: `86e81cc` in run `48441582113` (`Verdict: 1 blocker, 18 major`); second at `b20381d` in run `48442710493` (`0 blocker, 7 major`). A run can still end in `OpenCode stalled` and post an "unavailable" notice instead — re-running the job is the fix |
 
-Until the App covers this repo, the `opencode-*` workflows fail at start on any PR. They are **not** required checks, so they do not block a merge; they are noise that disappears once step 1 is confirmed.
+The `opencode-*` workflows are **not** required checks, so a stalled or unavailable run never blocks a merge. The only remaining step is (5): flipping `requireOpenCodeReview` in its own PR, after a clean review at that PR's final head.
 
 ## 4. Verify
 
@@ -110,12 +110,12 @@ gh variable set OPENCODE_AUTOMATION_CLIENT_ID --repo Slow-Inc/Team-Knowledge --b
 | ไฟล์ของ reviewer (`.github/opencode/`, `.github/actions/opencode-run/`, `.github/workflows/opencode-*.yml`) | ติดตั้งแล้วโดย PR นี้ ตรงกับ bundle ของ `xeno-skills` ทุกไบต์ **ยกเว้น local patch หนึ่งจุดที่บันทึกไว้**: `.github/workflows/opencode-review.yml` รับ `author_association: CONTRIBUTOR` เพิ่ม เพราะ event ของ PR ใน repo นี้รายงานค่านี้ให้ owner (debug run `48441288056`) · ถ้ารัน `setup-opencode.sh --force` จะทับ — การ upstream เปลี่ยนแปลงนี้ติดตามอยู่ใน ledger |
 | `.github/opencode/config.json` | เขียนแล้ว: `components` = `ci`, `docs`; path ของ security-review ครอบ `.github/`, `.claude/`, `.githooks/`, `.env*` |
 | `.claude/t4.json` | `requireOpenCodeReview: false`, `opencodeBotLogin: opencode-agent[bot]`, `opencodeMaxRounds: 5`, ตั้ง `riskPaths` แล้ว |
-| GitHub App | ติดตั้งอยู่บน org `Slow-Inc` แล้ว (หน้า app แสดง *Configure*); **ยังไม่ยืนยัน** ว่า repo นี้อยู่ใน selected repositories |
+| GitHub App | ติดตั้งและครอบ repo นี้แล้ว — พิสูจน์ทางอ้อมแต่ชัดเจน: review ที่โพสต์ในชื่อ `opencode-agent[bot]` สร้างได้ด้วย installation token ของ App เท่านั้น (run `48441582113`) |
 | Console service account | สร้างแล้ว 2026-12-10: `Team-Knowledge PR Review` (Runs from **Pull requests**) และ `Team-Knowledge Automation` (Runs from branch `main`) ผูกกับ repo id `1490569026` ทั้งคู่, permissions **Models · Request** |
 | `OPENCODE_PR_CLIENT_ID` / `OPENCODE_AUTOMATION_CLIENT_ID` | ตั้งแล้ว 2026-12-10 (`gh variable list` แสดงค่า `sk_…` ทั้งคู่ เป็น credential ID ไม่ใช่ secret และไม่ได้เขียนลง repo) |
 | review แรกจาก `opencode-agent[bot]` | **ยังไม่ได้พิสูจน์** — ต้องมี PR ใหม่หลัง App ครอบ repo นี้และ workflow start ได้ |
 
-จนกว่า App จะครอบ repo นี้ workflow `opencode-*` จะ fail ตอนเริ่มบนทุก PR — มัน **ไม่ใช่** required check จึงไม่บล็อก merge แต่เป็น noise ที่จะหายไปเมื่อยืนยันขั้น 1 เสร็จ
+workflow `opencode-*` **ไม่ใช่** required check run ที่ stall หรือ unavailable จึงไม่บล็อก merge · เหลือขั้นเดียวคือ (5): พลิก `requireOpenCodeReview` ใน PR ของมันเอง หลัง review ที่ head สุดท้ายของ PR นั้นสะอาด
 
 ## 4. ตรวจ
 
